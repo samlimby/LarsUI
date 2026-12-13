@@ -166,11 +166,16 @@
   --input-checkbox-hover-border: var(--color-border-input-checkbox-hover);
   --input-checkbox-selected: var(--color-fg-input-checkbox-selected);
   --input-option-selected: var(--color-bg-input-option-selected);
+  --input-visible-options: 5;
+  --input-option-block: var(--size-28);
+  --input-menu-chrome: calc(1px * 2 + var(--size-4) * 2);
   width: var(--anchor-width);
   max-width: var(--available-width);
-  max-height: var(--available-height);
-  overflow: auto;
-  padding: var(--size-4);
+  display: flex;
+  flex-direction: column;
+  max-height: min(var(--available-height), calc(var(--input-menu-chrome) + var(--input-option-block) * var(--input-visible-options)));
+  overflow: hidden;
+  padding: 0 0 var(--size-4);
   border: 1px solid transparent;
   border-radius: calc(var(--radius-md) - var(--size-4) / 2);
   background: var(--input-white);
@@ -186,8 +191,51 @@
 .lars-input__popup[data-starting-style],
 .lars-input__popup[data-ending-style] { opacity: 0; transform: translateY(var(--input-popup-shift)) scale(.98); }
 .lars-input__popup[data-ending-style] { transition-duration: 120ms; pointer-events: none; }
-.lars-input__popup--large { font-size: var(--text-body-md-regular); line-height: var(--leading-body-md-regular); font-family: var(--font-body-md-regular); font-weight: var(--font-weight-body-md-regular); letter-spacing: var(--tracking-body-md-regular); }
-.lars-input__list { position: relative; isolation: isolate; outline: none; }
+.lars-input__popup:has(.lars-input__option--with-description) {
+  --input-option-block: calc(var(--size-12) + var(--leading-body-sm-regular) + var(--leading-body-xs-regular));
+}
+.lars-input__popup:has(.lars-input__option--all) {
+  --input-menu-chrome: calc(1px * 2 + var(--size-20) + var(--leading-body-sm-regular) + 1px + var(--size-4) * 2);
+}
+.lars-input__popup--large { --input-option-block: var(--size-36); font-size: var(--text-body-md-regular); line-height: var(--leading-body-md-regular); font-family: var(--font-body-md-regular); font-weight: var(--font-weight-body-md-regular); letter-spacing: var(--tracking-body-md-regular); }
+.lars-input__popup--large:has(.lars-input__option--with-description) {
+  --input-option-block: calc(var(--size-12) + var(--leading-body-md-regular) + var(--leading-body-sm-regular));
+}
+.lars-input__popup--large:has(.lars-input__option--all) {
+  --input-menu-chrome: calc(1px * 2 + var(--size-20) + var(--leading-body-md-regular) + 1px + var(--size-4) * 2);
+}
+.lars-input__scroll { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; width: 100%; min-height: 0; }
+.lars-input__scroll-viewport { flex: 1 1 auto; width: 100%; min-height: 0; overscroll-behavior: contain; }
+.lars-input__list { position: relative; isolation: isolate; padding: var(--size-4) var(--size-4) 0; outline: none; }
+.lars-input__popup:has(.lars-input__scrollbar) .lars-input__list {
+  padding-inline-end: calc(var(--spacing-1) + var(--size-4) + var(--size-4) / 2);
+}
+.lars-input__popup:has(.lars-input__scrollbar) .lars-input__option--all {
+  margin-inline-end: calc((var(--spacing-1) + var(--size-4) + var(--size-4) / 2) * -1);
+}
+.lars-input__scrollbar {
+  z-index: 2;
+  box-sizing: border-box;
+  width: var(--spacing-1);
+  overflow: hidden;
+  margin-block-start: var(--size-4);
+  margin-inline-end: var(--size-4);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-mid_emphasis);
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.lars-input__scroll[data-scrollbar-active] .lars-input__scrollbar {
+  opacity: 1;
+  transition-duration: 80ms;
+}
+.lars-input__popup:has(.lars-input__option--all) .lars-input__scrollbar {
+  margin-block-start: calc(var(--size-20) + var(--leading-body-sm-regular) + 1px + var(--size-4));
+}
+.lars-input__popup--large:has(.lars-input__option--all) .lars-input__scrollbar {
+  margin-block-start: calc(var(--size-20) + var(--leading-body-md-regular) + 1px + var(--size-4));
+}
+.lars-input__scrollbar-thumb { width: 100%; border-radius: var(--radius-md); background: var(--color-border-hover); }
 .lars-input__option { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: var(--size-12); min-height: var(--size-28); padding: calc(var(--size-12) / 2) var(--size-8); border-radius: calc(var(--radius-sm) - 1px); outline: none; cursor: pointer; }
 .lars-input__option--multiple { justify-content: flex-start; gap: var(--size-8); }
 .lars-input__option-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0; min-width: 0; overflow-wrap: anywhere; }
@@ -199,14 +247,20 @@
 .lars-input__popup--large .lars-input__option--with-description > .lars-input__indicator-slot { margin-top: calc(var(--size-4) / 4); }
 .lars-input__popup--large .lars-input__option--with-description > .lars-input__indicator-slot:not(.lars-input__indicator-slot--multiple) { margin-top: calc(var(--size-4) - 1px); }
 .lars-input__option--all {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   margin: calc(var(--size-4) * -1) calc(var(--size-4) * -1) var(--size-4);
   padding: calc(var(--size-20) / 2) var(--size-12);
   border-bottom: 1px solid var(--input-border);
   border-radius: calc(var(--radius-sm) + 1px) calc(var(--radius-sm) + 1px) 0 0;
+  background: var(--input-white);
 }
 .lars-input__option--all strong { font-weight: var(--font-weight-body-sm-semibold); }
 .lars-input__option--multiple[data-selected],
 .lars-input__option--all[data-state='checked'] { background: var(--input-option-selected); }
+/* The selected fill is translucent, so the pinned row paints it over the popup or rows show through. */
+.lars-input__option--all[data-state='checked'] { background: linear-gradient(var(--input-option-selected), var(--input-option-selected)) var(--input-white); }
 /* Adjacent selections form one shape; the separated bulk row keeps its own corners. */
 .lars-input__option--multiple[data-selected]:not(.lars-input__option--all):has(+ .lars-input__option--multiple[data-selected]:not(.lars-input__option--all)),
 .lars-input__list:has(> .lars-input__option--multiple[data-selected][data-highlighted]:not(.lars-input__option--all) + .lars-input__option--multiple[data-selected]:not(.lars-input__option--all)) > .lars-input__option-glide {
@@ -220,8 +274,9 @@
 }
 .lars-input__option[data-highlighted] { background: var(--input-filled); }
 .lars-input__list[data-glide-pointer] .lars-input__option[data-highlighted] { background: transparent; }
-.lars-input__list[data-glide-pointer]:not(:has(> .lars-input__option-glide[data-visible])) .lars-input__option--multiple[data-selected],
-.lars-input__list[data-glide-pointer]:not(:has(> .lars-input__option-glide[data-visible])) .lars-input__option--all[data-state='checked'] { background: var(--input-option-selected); }
+.lars-input__list[data-glide-pointer] .lars-input__option--all[data-highlighted] { background: var(--input-filled); }
+.lars-input__list[data-glide-pointer]:not(:has(> .lars-input__option-glide[data-visible])) .lars-input__option--multiple[data-selected] { background: var(--input-option-selected); }
+.lars-input__list[data-glide-pointer]:not(:has(> .lars-input__option-glide[data-visible])) .lars-input__option--all[data-state='checked'] { background: linear-gradient(var(--input-option-selected), var(--input-option-selected)) var(--input-white); }
 .lars-input__option-glide {
   position: absolute;
   top: 0;

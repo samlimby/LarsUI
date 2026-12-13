@@ -553,6 +553,9 @@ const INPUT_OPTIONS_WITH_SUBTEXT = [
   { label: 'Chicago', value: 'chicago', description: 'Illinois, United States' },
   { label: 'Houston', value: 'houston', description: 'Texas, United States' },
   { label: 'San Francisco', value: 'san-francisco', description: 'California, United States' },
+  { label: 'Seattle', value: 'seattle', description: 'Washington, United States' },
+  { label: 'Boston', value: 'boston', description: 'Massachusetts, United States' },
+  { label: 'Miami', value: 'miami', description: 'Florida, United States' },
 ]
 const INPUT_OPTIONS = INPUT_OPTIONS_WITH_SUBTEXT.map(({ label, value }) => ({ label, value }))
 
