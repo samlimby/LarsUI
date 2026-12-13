@@ -22,6 +22,7 @@ export function useDropdownGlide(items: readonly unknown[], itemRole: 'option' |
 
     const finePointer = view.matchMedia('(hover: hover) and (pointer: fine)')
     const popup = list.closest('.lars-input__popup')
+    const scroller = list.closest('.lars-input__scroll-viewport') ?? popup
     let rows: HTMLElement[] = []
     let rects: { node: HTMLElement; x: number; y: number; width: number; height: number }[] = []
     let pointerY: number | null = null
@@ -122,7 +123,7 @@ export function useDropdownGlide(items: readonly unknown[], itemRole: 'option' |
     list.addEventListener('pointerdown', press, true)
     list.addEventListener('pointerleave', leave)
     list.ownerDocument.addEventListener('keydown', keyboard, true)
-    popup?.addEventListener('scroll', scroll, { passive: true })
+    scroller?.addEventListener('scroll', scroll, { passive: true })
     view.addEventListener('resize', measure)
 
     return () => {
@@ -135,7 +136,7 @@ export function useDropdownGlide(items: readonly unknown[], itemRole: 'option' |
       list.removeEventListener('pointerdown', press, true)
       list.removeEventListener('pointerleave', leave)
       list.ownerDocument.removeEventListener('keydown', keyboard, true)
-      popup?.removeEventListener('scroll', scroll)
+      scroller?.removeEventListener('scroll', scroll)
       view.removeEventListener('resize', measure)
     }
   }, [items, itemRole])
