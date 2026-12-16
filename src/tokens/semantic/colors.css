@@ -516,4 +516,17 @@
   --color-border-tag-grass: var(--radix-grass-7);
   /* Custom grass tag border · hover. */
   --color-border-tag-grass-hover: var(--radix-grass-8);
+  /* Chart series. Radix step 9, shared by light and dark surfaces. */
+  --color-chart-indigo: var(--radix-indigo-9);
+  --color-chart-blue: var(--radix-blue-9);
+  --color-chart-cyan: var(--radix-cyan-9);
+  --color-chart-teal: var(--radix-teal-9);
+  --color-chart-jade: var(--radix-jade-9);
+  --color-chart-green: var(--radix-green-9);
+  --color-chart-amber: var(--radix-amber-9);
+  --color-chart-orange: var(--radix-orange-9);
+  --color-chart-tomato: var(--radix-tomato-9);
+  --color-chart-pink: var(--radix-pink-9);
+  --color-chart-violet: var(--radix-violet-9);
+  --color-chart-iris: var(--radix-iris-9);
 }

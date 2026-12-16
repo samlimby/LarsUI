@@ -32,6 +32,7 @@ import {
   type TableVariant,
 } from './components/Table'
 import { Tooltip as LarsTooltip } from './components/Tooltip'
+import { ChartsGallery, ChartsStage } from './components/charts/gallery'
 import { transcribeAudio } from './lib/transcribeAudio'
 import { LiveExample, LivePreview, useLiveExample } from './showcase/LiveExample'
 import './App.css'
@@ -271,7 +272,7 @@ export function Example() {
   )
 }`
 type Theme = 'light' | 'dark'
-type ComponentRoute = 'inline-slider' | 'buttons' | 'input' | 'dropdown' | 'textarea' | 'chip' | 'segmented-control' | 'table' | 'tooltip' | 'ai-composer'
+type ComponentRoute = 'inline-slider' | 'buttons' | 'input' | 'dropdown' | 'textarea' | 'chip' | 'segmented-control' | 'table' | 'tooltip' | 'ai-composer' | 'charts'
 type Route = 'home' | ComponentRoute
 type NavigationDirection = -1 | 0 | 1
 
@@ -287,6 +288,7 @@ function getRouteFromHash(): Route {
   if (window.location.hash === '#/components/table') return 'table'
   if (window.location.hash === '#/components/tooltip') return 'tooltip'
   if (window.location.hash === '#/components/ai-composer') return 'ai-composer'
+  if (window.location.hash === '#/components/charts') return 'charts'
   return 'home'
 }
 
@@ -3420,6 +3422,7 @@ const HOME_COMPONENTS = [
   { route: 'tooltip', title: 'Tooltip', description: 'A quiet hint that appears from an inline action.', keywords: 'tooltips hover hint shortcut', Stage: TooltipStage },
   { route: 'table', title: 'Table', description: 'Organise dense information into clear, selectable rows.', keywords: 'data columns filters selection', Stage: TableStage },
   { route: 'ai-composer', title: 'AI Composer', description: 'Two compact ways to compose: an open prompt or a framed one.', keywords: 'ai chat prompt composer attachments models', Stage: AiComposerStage },
+  { route: 'charts', title: 'Charts', description: 'Read amounts, trends, and flows with the same type, color, and motion.', keywords: 'chart bar line pie donut sankey graph visualization data', Stage: ChartsStage },
 ] as const
 
 function HomePage({
@@ -3642,6 +3645,10 @@ function ComponentPage({
       description: 'Compose in an open or framed prompt with file attachments.',
       title: 'AI Composer',
     },
+    charts: {
+      description: 'Amounts, trends, and flows in the same type, color, and motion as the rest of LarsUI.',
+      title: 'Charts',
+    },
   }
   const { description, title } = details[component]
   const reduceMotion = useReducedMotion()
@@ -3713,6 +3720,7 @@ function ComponentPage({
         {component === 'table' && <TableConfigurator />}
         {component === 'tooltip' && <TooltipConfigurator />}
         {component === 'ai-composer' && <AiComposerDetail />}
+        {component === 'charts' && <ChartsGallery />}
       </section>
     </div>
   )

@@ -480,6 +480,7 @@
 }
 
 .lars-stage--ai-composer { height: 520px; padding: 24px 24px 72px; }
+.lars-stage.lars-stage--charts { height: auto; padding: 32px 24px; }
 .lars-stage--ai-composer[data-variant='unstructured'] { background: var(--lars-container-high-emphasis); }
 .lars-stage--ai-composer[data-variant='structured'] { background: var(--lars-container-subtle); }
 

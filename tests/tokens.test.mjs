@@ -97,7 +97,7 @@ test('Paper color roles resolve through core palettes, including Display P3', as
   const paperFile = new URL('../src/tokens/semantic/colors.css', import.meta.url)
   const paperRoles = rootTokens(new Map([[paperFile.href, await readFile(paperFile, 'utf8')]]))
   const roles = [...paperRoles.keys()]
-  assert.equal(roles.length, 259)
+  assert.equal(roles.length, 271)
   for (const name of roles) assert.match(paperRoles.get(name), /^var\(--radix-[\w-]+\)$/)
   assert.equal(resolveToken('--color-fg-high_emphasis'), '#202020')
   assert.equal(resolveToken('--color-bg-selection'), '#EDF2FE')
