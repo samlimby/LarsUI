@@ -1,3 +1,4 @@
+import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip'
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { ChartColor } from './types'
 
@@ -31,7 +32,9 @@ export function ChartFrame({
         )}
       </figcaption>
       {toolbar}
-      {children}
+      <TooltipPrimitive.Provider closeDelay={0} delay={0}>
+        {children}
+      </TooltipPrimitive.Provider>
       {legend}
       {table}
     </figure>
@@ -98,34 +101,6 @@ export function ChartTable({
   )
 }
 
-export function ChartTooltip({
-  open,
-  x,
-  y,
-  title,
-  value,
-}: {
-  open: boolean
-  x: number | string
-  y: number | string
-  title: string
-  value: string
-}) {
-  return (
-    <div
-      aria-hidden="true"
-      className="lars-chart__tooltip"
-      data-open={open ? 'true' : 'false'}
-      style={{ left: x, top: y }}
-    >
-      <div className="lars-chart__tooltip-bubble">
-        <span>{title}</span>
-        <strong>{value}</strong>
-      </div>
-    </div>
-  )
-}
-
 export function useSeriesVisibility(ids: readonly string[]) {
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set())
   function toggle(id: string) {
@@ -142,18 +117,9 @@ export function useSeriesVisibility(ids: readonly string[]) {
 export function useChartPointer() {
   const plotRef = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState<string | null>(null)
-  const [point, setPoint] = useState({ x: 0, y: 0 })
 
-  function show(id: string, target: Element) {
-    const plot = plotRef.current
-    if (!plot) return
-    const item = target.getBoundingClientRect()
-    const box = plot.getBoundingClientRect()
+  function show(id: string) {
     setActive(id)
-    setPoint({
-      x: item.left - box.left + item.width / 2,
-      y: item.top - box.top,
-    })
   }
 
   function hide() {
@@ -179,5 +145,5 @@ export function useChartPointer() {
     hits[next]?.focus()
   }
 
-  return { plotRef, active, point, show, hide, onKeyDown }
+  return { plotRef, active, show, hide, onKeyDown }
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
+import { Tooltip } from '../Tooltip'
 import { formatCurrency, niceMax } from './format'
-import { ChartFrame, ChartLegend, ChartTable, ChartTooltip, useChartPointer, useSeriesVisibility } from './parts'
+import { ChartFrame, ChartLegend, ChartTable, useChartPointer, useSeriesVisibility } from './parts'
 import type { ChartSeries } from './types'
 
 const PLOT = 160
@@ -48,7 +49,7 @@ export function LineChart({
   seriesKey = 'line',
 }: LineChartProps) {
   const { hidden, toggle } = useSeriesVisibility(series.map((item) => item.id))
-  const { plotRef, active, point, show, hide, onKeyDown } = useChartPointer()
+  const { plotRef, active, show, hide, onKeyDown } = useChartPointer()
   const visible = series.filter((item) => !hidden.has(item.id))
   const values = visible.flatMap((item) => item.values)
   const peak = Math.max(1, ...values)
@@ -82,18 +83,7 @@ export function LineChart({
   }
 
   const hits = categories.flatMap((_, index) => visible.map((item) => `${item.id}:${index}`))
-  const pinned = !active && callout
-    ? { title: callout.title, value: callout.value, id: `${visible.at(-1)?.id ?? series[0]?.id}:${count - 1}` }
-    : null
-  const activeParts = (active ?? pinned?.id)?.split(':') ?? []
-  const activeSeries = series.find((item) => item.id === activeParts[0])
-  const activeIndex = Number(activeParts[1])
-  const pinnedParts = pinned?.id.split(':') ?? []
-  const pinnedSeries = series.find((item) => item.id === pinnedParts[0])
-  const pinnedIndex = Number(pinnedParts[1])
-  const pinnedPoint = pinned && pinnedSeries
-    ? pointAt(pinnedSeries.values[pinnedIndex] ?? 0, pinnedIndex)
-    : null
+  const calloutId = callout ? `${visible.at(-1)?.id ?? series[0]?.id}:${count - 1}` : null
 
   const showAxis = structured && !sparkline
   const showLegend = series.length > 1
@@ -169,34 +159,36 @@ export function LineChart({
             </svg>
             {categories.map((category, index) => visible.map((item) => {
               const id = `${item.id}:${index}`
-              const { x, y } = pointAt(item.values[index] ?? 0, index)
+              const amount = item.values[index] ?? 0
+              const { x, y } = pointAt(amount, index)
+              const pinned = id === calloutId
               return (
-                <button
-                  aria-label={`${category} ${item.label}, ${formatValue(item.values[index] ?? 0)}`}
-                  className="lars-chart__point"
-                  data-color={item.color}
-                  data-hit={id}
+                <Tooltip
+                  anchor
+                  delay={0}
+                  description={pinned && callout ? callout.title : `${category} · ${item.label}`}
                   key={id}
-                  onBlur={hide}
-                  onFocus={(event) => show(id, event.currentTarget)}
-                  onKeyDown={onKeyDown}
-                  onMouseEnter={(event) => show(id, event.currentTarget)}
-                  onMouseLeave={hide}
-                  style={{ left: `${x}%`, top: `${(y / PLOT) * 100}%` }}
-                  tabIndex={id === (active ?? hits[0]) ? 0 : -1}
-                  type="button"
-                />
+                  label={pinned && callout ? callout.value : formatValue(amount)}
+                >
+                  <button
+                    aria-label={pinned && callout
+                      ? `${callout.title}, ${callout.value}`
+                      : `${category} ${item.label}, ${formatValue(amount)}`}
+                    className="lars-chart__point"
+                    data-color={item.color}
+                    data-hit={id}
+                    onBlur={hide}
+                    onFocus={() => show(id)}
+                    onKeyDown={onKeyDown}
+                    onMouseEnter={() => show(id)}
+                    onMouseLeave={hide}
+                    style={{ left: `${x}%`, top: `${(y / PLOT) * 100}%` }}
+                    tabIndex={id === (active ?? hits[0]) ? 0 : -1}
+                    type="button"
+                  />
+                </Tooltip>
               )
             }))}
-            {pinned && pinnedPoint && (
-              <ChartTooltip
-                open
-                title={pinned.title}
-                value={pinned.value}
-                x={`${pinnedPoint.x}%`}
-                y={`${(pinnedPoint.y / PLOT) * 100}%`}
-              />
-            )}
           </div>
           {!sparkline && (
             <div aria-hidden="true" className="lars-chart__categories">
@@ -208,15 +200,6 @@ export function LineChart({
           )}
         </div>
         {showAxis && axis === 'right' && <Axis formatValue={formatValue} side="right" ticks={ticks} />}
-        {active && (
-          <ChartTooltip
-            open
-            title={`${categories[activeIndex] ?? ''} · ${activeSeries?.label ?? ''}`}
-            value={formatValue(activeSeries?.values[activeIndex] ?? 0)}
-            x={point.x}
-            y={point.y}
-          />
-        )}
       </div>
     </ChartFrame>
   )

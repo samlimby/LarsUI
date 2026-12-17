@@ -1,5 +1,6 @@
+import { Tooltip } from '../Tooltip'
 import { formatCurrency, formatPercent } from './format'
-import { ChartFrame, ChartTable, ChartTooltip, useChartPointer } from './parts'
+import { ChartFrame, ChartTable, useChartPointer } from './parts'
 import type { ChartColor } from './types'
 
 export type SankeyNodeInput = {
@@ -22,6 +23,7 @@ export type SankeyChartProps = {
   value?: string
   nodes: readonly SankeyNodeInput[]
   links: readonly SankeyLinkInput[]
+  labels?: boolean
   formatValue?: (value: number) => string
 }
 
@@ -30,8 +32,8 @@ const WIDTH = 760
 const GAP = 12
 const THIN = 14
 const WIDE = 136
-const LEFT = 112
-const RIGHT = 156
+const LEFT = 132
+const RIGHT = 176
 
 type LaidNode = SankeyNodeInput & { value: number; x: number; y: number; w: number; h: number }
 type LaidLink = SankeyLinkInput & { color: ChartColor; x1: number; x2: number; sy: number; ty: number; sh: number }
@@ -120,12 +122,12 @@ export function SankeyChart({
   value,
   nodes,
   links,
+  labels = true,
   formatValue = formatCurrency,
 }: SankeyChartProps) {
   const { placed, ribbons } = layout(nodes, links)
-  const { plotRef, active, point, show, hide, onKeyDown } = useChartPointer()
+  const { plotRef, active, show, hide, onKeyDown } = useChartPointer()
   const total = placed.find((node) => node.column === 0)?.value ?? placed[0]?.value ?? 0
-  const activeNode = placed.find((node) => node.id === active)
   const columnCount = Math.max(...placed.map((node) => node.column)) + 1
 
   return (
@@ -168,38 +170,45 @@ export function SankeyChart({
           const middle = columnCount > 2 && node.column > 0 && node.column < columnCount - 1
           const share = formatPercent(node.value, total)
           return (
-            <button
-              aria-label={`${node.label}, ${formatValue(node.value)}, ${share}`}
-              className="lars-sankey__node"
-              data-color={node.color}
-              data-hit={node.id}
-              data-middle={middle ? 'true' : undefined}
-              data-on-light={ON_LIGHT.has(node.color) ? 'true' : undefined}
+            <Tooltip
+              anchor
+              delay={0}
+              description={`${node.label} · ${share}`}
               key={node.id}
-              onBlur={hide}
-              onFocus={(event) => show(node.id, event.currentTarget)}
-              onKeyDown={onKeyDown}
-              onMouseEnter={(event) => show(node.id, event.currentTarget)}
-              onMouseLeave={hide}
-              style={{
-                left: `${(node.x / WIDTH) * 100}%`,
-                top: `${(node.y / HEIGHT) * 100}%`,
-                width: `${(node.w / WIDTH) * 100}%`,
-                height: `${(node.h / HEIGHT) * 100}%`,
-              }}
-              tabIndex={node.id === (active ?? placed[0]?.id) ? 0 : -1}
-              type="button"
+              label={formatValue(node.value)}
             >
-              {middle && (
-                <>
-                  <span>{node.label}</span>
-                  <span>{formatValue(node.value)}</span>
-                </>
-              )}
-            </button>
+              <button
+                aria-label={`${node.label}, ${formatValue(node.value)}, ${share}`}
+                className="lars-sankey__node"
+                data-color={node.color}
+                data-hit={node.id}
+                data-middle={middle ? 'true' : undefined}
+                data-on-light={ON_LIGHT.has(node.color) ? 'true' : undefined}
+                onBlur={hide}
+                onFocus={() => show(node.id)}
+                onKeyDown={onKeyDown}
+                onMouseEnter={() => show(node.id)}
+                onMouseLeave={hide}
+                style={{
+                  left: `${(node.x / WIDTH) * 100}%`,
+                  top: `${(node.y / HEIGHT) * 100}%`,
+                  width: `${(node.w / WIDTH) * 100}%`,
+                  height: `${(node.h / HEIGHT) * 100}%`,
+                }}
+                tabIndex={node.id === (active ?? placed[0]?.id) ? 0 : -1}
+                type="button"
+              >
+                {middle && (
+                  <>
+                    <span>{node.label}</span>
+                    <span>{formatValue(node.value)}</span>
+                  </>
+                )}
+              </button>
+            </Tooltip>
           )
         })}
-        {placed.filter((node) => node.column === 0 || node.column === columnCount - 1).map((node) => (
+        {labels && placed.filter((node) => node.column === 0 || node.column === columnCount - 1).map((node) => (
           <span
             aria-hidden="true"
             className="lars-sankey__label"
@@ -216,13 +225,6 @@ export function SankeyChart({
             <span>{formatValue(node.value)}</span>
           </span>
         ))}
-        <ChartTooltip
-          open={Boolean(activeNode)}
-          title={activeNode?.label ?? ''}
-          value={activeNode ? `${formatValue(activeNode.value)} · ${formatPercent(activeNode.value, total)}` : ''}
-          x={point.x}
-          y={point.y}
-        />
       </div>
     </ChartFrame>
   )

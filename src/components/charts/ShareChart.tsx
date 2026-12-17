@@ -1,5 +1,6 @@
+import { Tooltip } from '../Tooltip'
 import { formatCurrency, formatPercent } from './format'
-import { ChartFrame, ChartLegend, ChartTable, ChartTooltip, useChartPointer, useSeriesVisibility } from './parts'
+import { ChartFrame, ChartLegend, ChartTable, useChartPointer, useSeriesVisibility } from './parts'
 import type { ChartSlice } from './types'
 
 export type ShareChartProps = {
@@ -9,6 +10,7 @@ export type ShareChartProps = {
   kind?: 'pie' | 'donut'
   centerLabel?: string
   centerValue?: string
+  legend?: boolean
   formatValue?: (value: number) => string
 }
 
@@ -36,10 +38,11 @@ export function ShareChart({
   kind = 'pie',
   centerLabel,
   centerValue,
+  legend = true,
   formatValue = formatCurrency,
 }: ShareChartProps) {
   const { hidden, toggle } = useSeriesVisibility(slices.map((slice) => slice.id))
-  const { plotRef, active, point, show, hide, onKeyDown } = useChartPointer()
+  const { plotRef, active, show, hide, onKeyDown } = useChartPointer()
   const visible = slices.filter((slice) => !hidden.has(slice.id))
   const total = visible.reduce((sum, slice) => sum + slice.value, 0)
   const outer = 50
@@ -51,18 +54,16 @@ export function ShareChart({
     cursor += sweep
     return { slice, start, end: cursor }
   })
-  const activeSlice = slices.find((slice) => slice.id === active)
-
   return (
     <ChartFrame
       label={label}
-      legend={(
+      legend={legend ? (
         <ChartLegend
           hidden={hidden}
           items={slices.map(({ id, label: sliceLabel, color }) => ({ id, label: sliceLabel, color }))}
           onToggle={toggle}
         />
-      )}
+      ) : undefined}
       table={(
         <ChartTable
           caption={`${label}, ${formatValue(slices.reduce((sum, slice) => sum + slice.value, 0))} in total.`}
@@ -82,6 +83,7 @@ export function ShareChart({
             <path
               className="lars-chart__slice"
               d={slicePath(start, Math.min(end, start + 359.99), outer, inner)}
+              data-active={active === slice.id ? 'true' : undefined}
               data-color={slice.color}
               key={slice.id}
             />
@@ -90,21 +92,29 @@ export function ShareChart({
         {arcs.map(({ slice, start, end }) => {
           const mid = (start + end) / 2
           const [x, y] = polar((outer + inner) / 2, mid)
+          const share = formatPercent(slice.value, total)
           return (
-            <button
-              aria-label={`${slice.label}, ${formatValue(slice.value)}, ${formatPercent(slice.value, total)}`}
-              className="lars-chart__share-hit"
-              data-hit={slice.id}
+            <Tooltip
+              anchor
+              delay={0}
+              description={`${slice.label} · ${share}`}
               key={slice.id}
-              onBlur={hide}
-              onFocus={(event) => show(slice.id, event.currentTarget)}
-              onKeyDown={onKeyDown}
-              onMouseEnter={(event) => show(slice.id, event.currentTarget)}
-              onMouseLeave={hide}
-              style={{ left: `${x}%`, top: `${y}%` }}
-              tabIndex={slice.id === (active ?? arcs[0]?.slice.id) ? 0 : -1}
-              type="button"
-            />
+              label={formatValue(slice.value)}
+            >
+              <button
+                aria-label={`${slice.label}, ${formatValue(slice.value)}, ${share}`}
+                className="lars-chart__share-hit"
+                data-hit={slice.id}
+                onBlur={hide}
+                onFocus={() => show(slice.id)}
+                onKeyDown={onKeyDown}
+                onMouseEnter={() => show(slice.id)}
+                onMouseLeave={hide}
+                style={{ left: `${x}%`, top: `${y}%` }}
+                tabIndex={slice.id === (active ?? arcs[0]?.slice.id) ? 0 : -1}
+                type="button"
+              />
+            </Tooltip>
           )
         })}
         {(centerLabel || centerValue) && (
@@ -113,13 +123,6 @@ export function ShareChart({
             {centerValue && <strong>{centerValue}</strong>}
           </div>
         )}
-        <ChartTooltip
-          open={Boolean(activeSlice)}
-          title={activeSlice?.label ?? ''}
-          value={activeSlice ? `${formatValue(activeSlice.value)} · ${formatPercent(activeSlice.value, total)}` : ''}
-          x={point.x}
-          y={point.y}
-        />
       </div>
     </ChartFrame>
   )

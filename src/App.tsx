@@ -32,7 +32,7 @@ import {
   type TableVariant,
 } from './components/Table'
 import { Tooltip as LarsTooltip } from './components/Tooltip'
-import { ChartsGallery, ChartsStage } from './components/charts/gallery'
+import { ChartExample, ChartsStage, chartExampleCode, type ChartDemoCenter, type ChartDemoKind, type ChartDemoLine, type ChartDemoTiers } from './components/charts/gallery'
 import { transcribeAudio } from './lib/transcribeAudio'
 import { LiveExample, LivePreview, useLiveExample } from './showcase/LiveExample'
 import './App.css'
@@ -3595,6 +3595,204 @@ function HomePage({
   )
 }
 
+function countOptions(min: number, max: number) {
+  return Array.from({ length: max - min + 1 }, (_, index) => {
+    const value = String(min + index)
+    return { label: value, value }
+  })
+}
+
+function ChartsConfigurator() {
+  const [kind, setKind] = useState<ChartDemoKind>('bar')
+  const [orientation, setOrientation] = useState<'vertical' | 'horizontal'>('vertical')
+  const [structured, setStructured] = useState(false)
+  const [line, setLine] = useState<ChartDemoLine>('unstructured')
+  const [donutSegments, setDonutSegments] = useState('5')
+  const [pieSegments, setPieSegments] = useState('6')
+  const [center, setCenter] = useState<ChartDemoCenter>('largest')
+  const [legend, setLegend] = useState(true)
+  const [total, setTotal] = useState(true)
+  const [tiers, setTiers] = useState<ChartDemoTiers>('two')
+  const [flows, setFlows] = useState('5')
+  const [wideFlows, setWideFlows] = useState('7')
+  const [labels, setLabels] = useState(true)
+  const segments = kind === 'pie' ? Number(pieSegments) : Number(donutSegments)
+  const flowCount = tiers === 'three' ? Number(wideFlows) : Number(flows)
+  const code = chartExampleCode({
+    center,
+    flows: flowCount,
+    kind,
+    labels,
+    legend,
+    line,
+    orientation,
+    segments,
+    structured,
+    tiers,
+    total,
+  })
+
+  return (
+    <LiveExample code={code}>
+      <div className="lars-configurator lars-configurator--charts">
+        <div className="lars-stage lars-component-canvas lars-component-canvas--charts">
+          <LivePreview className="lars-live-preview">
+            <ChartExample
+              center={center}
+              flows={flowCount}
+              kind={kind}
+              labels={labels}
+              legend={legend}
+              line={line}
+              orientation={orientation}
+              segments={segments}
+              structured={structured}
+              tiers={tiers}
+              total={total}
+            />
+          </LivePreview>
+        </div>
+
+        <aside className="lars-properties" aria-labelledby="chart-properties-title">
+          <header className="lars-properties__header">
+            <h2 id="chart-properties-title">Properties</h2>
+          </header>
+          <div className="lars-properties__fields">
+            <PropertySelect
+              label="Chart"
+              onChange={setKind}
+              options={[
+                { label: 'Bar', value: 'bar' },
+                { label: 'Line', value: 'line' },
+                { label: 'Donut', value: 'donut' },
+                { label: 'Pie', value: 'pie' },
+                { label: 'Sankey', value: 'sankey' },
+              ]}
+              value={kind}
+            />
+            {kind === 'bar' && (
+              <PropertySelect
+                label="Orientation"
+                onChange={setOrientation}
+                options={[
+                  { label: 'Vertical', value: 'vertical' },
+                  { label: 'Horizontal', value: 'horizontal' },
+                ]}
+                value={orientation}
+              />
+            )}
+            {kind === 'bar' && orientation === 'vertical' && (
+              <PropertySelect
+                label="Axis"
+                onChange={(next) => setStructured(next === 'structured')}
+                options={[
+                  { label: 'Unstructured', value: 'unstructured' },
+                  { label: 'Structured', value: 'structured' },
+                ]}
+                value={structured ? 'structured' : 'unstructured'}
+              />
+            )}
+            {kind === 'line' && (
+              <PropertySelect
+                label="Style"
+                onChange={setLine}
+                options={[
+                  { label: 'Unstructured', value: 'unstructured' },
+                  { label: 'Structured', value: 'structured' },
+                  { label: 'Sparkline', value: 'sparkline' },
+                  { label: 'Callout', value: 'callout' },
+                ]}
+                value={line}
+              />
+            )}
+            {kind === 'donut' && (
+              <PropertySelect
+                label="Segments"
+                onChange={setDonutSegments}
+                options={countOptions(2, 8)}
+                value={donutSegments}
+              />
+            )}
+            {kind === 'pie' && (
+              <PropertySelect
+                label="Segments"
+                onChange={setPieSegments}
+                options={countOptions(2, 8)}
+                value={pieSegments}
+              />
+            )}
+            {kind === 'donut' && (
+              <PropertySelect
+                label="Center"
+                onChange={setCenter}
+                options={[
+                  { label: 'Off', value: 'off' },
+                  { label: 'Largest', value: 'largest' },
+                  { label: 'Total', value: 'total' },
+                ]}
+                value={center}
+              />
+            )}
+            {(kind === 'donut' || kind === 'pie') && (
+              <PropertySelect
+                label="Legend"
+                onChange={(next) => setLegend(next === 'on')}
+                options={[
+                  { label: 'On', value: 'on' },
+                  { label: 'Off', value: 'off' },
+                ]}
+                value={legend ? 'on' : 'off'}
+              />
+            )}
+            {kind === 'sankey' && (
+              <PropertySelect
+                label="Tiers"
+                onChange={setTiers}
+                options={[
+                  { label: 'Two', value: 'two' },
+                  { label: 'Three', value: 'three' },
+                ]}
+                value={tiers}
+              />
+            )}
+            {kind === 'sankey' && (
+              <PropertySelect
+                label="Flows"
+                onChange={tiers === 'three' ? setWideFlows : setFlows}
+                options={countOptions(tiers === 'three' ? 3 : 2, 7)}
+                value={tiers === 'three' ? wideFlows : flows}
+              />
+            )}
+            {kind === 'sankey' && (
+              <PropertySelect
+                label="Labels"
+                onChange={(next) => setLabels(next === 'on')}
+                options={[
+                  { label: 'On', value: 'on' },
+                  { label: 'Off', value: 'off' },
+                ]}
+                value={labels ? 'on' : 'off'}
+              />
+            )}
+            {(kind === 'donut' || kind === 'pie' || kind === 'sankey') && (
+              <PropertySelect
+                label="Total"
+                onChange={(next) => setTotal(next === 'on')}
+                options={[
+                  { label: 'On', value: 'on' },
+                  { label: 'Off', value: 'off' },
+                ]}
+                value={total ? 'on' : 'off'}
+              />
+            )}
+          </div>
+        </aside>
+      </div>
+      <CodeBlock code={code} fileName="Chart.tsx" label="Configured chart usage code" />
+    </LiveExample>
+  )
+}
+
 function ComponentPage({
   component,
   theme,
@@ -3720,7 +3918,7 @@ function ComponentPage({
         {component === 'table' && <TableConfigurator />}
         {component === 'tooltip' && <TooltipConfigurator />}
         {component === 'ai-composer' && <AiComposerDetail />}
-        {component === 'charts' && <ChartsGallery />}
+        {component === 'charts' && <ChartsConfigurator />}
       </section>
     </div>
   )

@@ -896,6 +896,13 @@ html:has(.lars-configurator--buttons) { scrollbar-gutter: stable; }
 }
 
 .lars-component-canvas--ai-composer { padding: 24px; background: var(--lars-container-high-emphasis); }
+.lars-configurator--charts { align-items: start; }
+.lars-configurator--charts .lars-properties { overflow: auto; }
+.lars-component-canvas.lars-component-canvas--charts {
+  height: auto;
+  min-height: 480px;
+  overflow: auto;
+}
 
 .lars-properties {
   display: flex;

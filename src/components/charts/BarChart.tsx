@@ -1,5 +1,6 @@
+import { Tooltip } from '../Tooltip'
 import { axisTicks, formatCurrency, niceMax } from './format'
-import { ChartFrame, ChartLegend, ChartTable, ChartTooltip, useChartPointer, useSeriesVisibility } from './parts'
+import { ChartFrame, ChartLegend, ChartTable, useChartPointer, useSeriesVisibility } from './parts'
 import type { ChartSeries } from './types'
 
 const PLOT = 160
@@ -28,16 +29,11 @@ export function BarChart({
   maximum,
 }: BarChartProps) {
   const { hidden, toggle } = useSeriesVisibility(series.map((item) => item.id))
-  const { plotRef, active, point, show, hide, onKeyDown } = useChartPointer()
+  const { plotRef, active, show, hide, onKeyDown } = useChartPointer()
   const visible = series.filter((item) => !hidden.has(item.id))
   const peak = Math.max(1, ...visible.flatMap((item) => item.values))
   const max = maximum ?? (structured ? niceMax(peak) : peak)
   const ticks = axisTicks(max)
-  const activeParts = active?.split(':') ?? []
-  const activeSeries = series.find((item) => item.id === activeParts[0])
-  const activeIndex = Number(activeParts[1])
-  const activeValue = activeSeries?.values[activeIndex]
-
   const hits = categories.flatMap((_, index) => visible.map((item) => `${item.id}:${index}`))
 
   return (
@@ -102,24 +98,31 @@ export function BarChart({
                       const shown = !hidden.has(item.id)
                       const amount = item.values[index] ?? 0
                       return (
-                        <button
-                          aria-hidden={shown ? undefined : true}
-                          aria-label={`${category} ${item.label}, ${formatValue(amount)}`}
-                          className="lars-chart__bar"
-                          data-color={item.colors?.[index] ?? item.color}
-                          data-hit={shown ? id : undefined}
-                          data-muted={shown ? undefined : 'true'}
+                        <Tooltip
+                          anchor
+                          delay={0}
+                          description={series.length > 1 ? `${category} · ${item.label}` : category}
                           key={item.id}
-                          onBlur={hide}
-                          onClick={(event) => show(id, event.currentTarget)}
-                          onFocus={(event) => show(id, event.currentTarget)}
-                          onKeyDown={onKeyDown}
-                          onMouseEnter={(event) => show(id, event.currentTarget)}
-                          onMouseLeave={hide}
-                          style={{ height: `${(amount / max) * 100}%` }}
-                          tabIndex={shown && id === (active ?? hits[0]) ? 0 : -1}
-                          type="button"
-                        />
+                          label={formatValue(amount)}
+                        >
+                          <button
+                            aria-hidden={shown ? undefined : true}
+                            aria-label={`${category} ${item.label}, ${formatValue(amount)}`}
+                            className="lars-chart__bar"
+                            data-color={item.colors?.[index] ?? item.color}
+                            data-hit={shown ? id : undefined}
+                            data-muted={shown ? undefined : 'true'}
+                            onBlur={hide}
+                            onClick={() => show(id)}
+                            onFocus={() => show(id)}
+                            onKeyDown={onKeyDown}
+                            onMouseEnter={() => show(id)}
+                            onMouseLeave={hide}
+                            style={{ height: `${(amount / max) * 100}%` }}
+                            tabIndex={shown && id === (active ?? hits[0]) ? 0 : -1}
+                            type="button"
+                          />
+                        </Tooltip>
                       )
                     })}
                   </div>
@@ -137,20 +140,22 @@ export function BarChart({
                   <div className="lars-chart__hbar" key={category}>
                     <span className="lars-chart__hbar-label">{category}</span>
                     <div className="lars-chart__hbar-track">
-                      <button
-                        aria-label={`${category}, ${formatValue(amount)}`}
-                        className="lars-chart__hbar-fill"
-                        data-color={item.colors?.[index] ?? item.color}
-                        data-hit={id}
-                        onBlur={hide}
-                        onFocus={(event) => show(id, event.currentTarget)}
-                        onKeyDown={onKeyDown}
-                        onMouseEnter={(event) => show(id, event.currentTarget)}
-                        onMouseLeave={hide}
-                        style={{ width: `${(amount / max) * 100}%` }}
-                        tabIndex={id === (active ?? `${item.id}:0`) ? 0 : -1}
-                        type="button"
-                      />
+                      <Tooltip anchor delay={0} description={category} label={formatValue(amount)}>
+                        <button
+                          aria-label={`${category}, ${formatValue(amount)}`}
+                          className="lars-chart__hbar-fill"
+                          data-color={item.colors?.[index] ?? item.color}
+                          data-hit={id}
+                          onBlur={hide}
+                          onFocus={() => show(id)}
+                          onKeyDown={onKeyDown}
+                          onMouseEnter={() => show(id)}
+                          onMouseLeave={hide}
+                          style={{ width: `${(amount / max) * 100}%` }}
+                          tabIndex={id === (active ?? `${item.id}:0`) ? 0 : -1}
+                          type="button"
+                        />
+                      </Tooltip>
                     </div>
                     <span className="lars-chart__amount">{formatValue(amount)}</span>
                   </div>
@@ -164,15 +169,6 @@ export function BarChart({
             </div>
           )}
         </div>
-        <ChartTooltip
-          open={activeValue !== undefined && activeSeries !== undefined}
-          title={orientation === 'vertical'
-            ? `${categories[activeIndex] ?? ''} · ${activeSeries?.label ?? ''}`
-            : categories[activeIndex] ?? ''}
-          value={activeValue === undefined ? '' : formatValue(activeValue)}
-          x={point.x}
-          y={point.y}
-        />
       </div>
     </ChartFrame>
   )
