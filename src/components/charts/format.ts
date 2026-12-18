@@ -1,11 +1,20 @@
+const wholeCurrency = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 0,
+})
+
+const fractionalCurrency = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+})
+
 export function formatCurrency(value: number) {
-  const digits = Math.abs(value) >= 100 || Number.isInteger(value) ? 0 : 2
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  }).format(value)
+  const formatter = Math.abs(value) >= 100 || Number.isInteger(value) ? wholeCurrency : fractionalCurrency
+  return formatter.format(value)
 }
 
 export function formatPercent(value: number, total: number) {

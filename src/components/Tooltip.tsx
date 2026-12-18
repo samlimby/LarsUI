@@ -1,6 +1,6 @@
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip'
 import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion'
-import { useRef, useState, type ReactElement } from 'react'
+import { useId, useRef, useState, type ReactElement } from 'react'
 import './Tooltip.css'
 
 export type TooltipProps = {
@@ -26,19 +26,32 @@ export type TooltipProps = {
   shortcutStyle?: 'plain' | 'keycap'
 }
 
-export function Tooltip({
+export function Tooltip(props: TooltipProps) {
+  return <TooltipContent {...props} />
+}
+
+export function ChartTooltip(props: Omit<TooltipProps, 'anchor' | 'delay'> & { pinned?: boolean }) {
+  return <TooltipContent {...props} anchor delay={0} chart />
+}
+
+function TooltipContent({
   anchor = false,
+  chart = false,
   children,
   className = '',
   description,
   delay = 300,
   highContrast = false,
   label,
+  pinned = false,
   side = 'top',
   shortcut,
   shortcutStyle = 'plain',
-}: TooltipProps) {
+}: TooltipProps & { chart?: boolean; pinned?: boolean }) {
+  const triggerId = useId()
   const [open, setOpen] = useState(false)
+  const [dismissed, setDismissed] = useState(false)
+  const visible = open || pinned && !dismissed
   const arrowVisualRef = useRef<SVGSVGElement>(null)
   const reduceMotion = useReducedMotion()
   const arrowTarget = useMotionValue(0)
@@ -54,15 +67,20 @@ export function Tooltip({
 
   return (
     <BaseTooltip.Root
-      open={open}
-      onOpenChange={(nextOpen) => {
+      disableHoverablePopup={chart}
+      open={visible}
+      triggerId={chart ? triggerId : undefined}
+      onOpenChange={(nextOpen, details) => {
         setOpen(nextOpen)
+        if (nextOpen) setDismissed(false)
+        else if (details.reason === 'escape-key' || details.reason === 'outside-press') setDismissed(true)
         if (!nextOpen) resetArrow()
       }}
     >
       <BaseTooltip.Trigger
         closeOnClick={false}
         delay={delay}
+        id={chart ? triggerId : undefined}
         onClick={() => {
           // Hover is unavailable on touch screens; tapping the inline trigger opens it.
           if (window.matchMedia('(hover: none)').matches) setOpen(true)
@@ -70,7 +88,7 @@ export function Tooltip({
         onPointerLeave={resetArrow}
         onPointerMove={(event) => {
           const arrow = arrowVisualRef.current
-          if (!anchor || !open || !arrow || event.pointerType === 'touch' || reduceMotion) return
+          if (!anchor || !visible || !arrow || event.pointerType === 'touch' || reduceMotion) return
 
           const sideInUse = arrow.parentElement?.dataset.side ?? side
           const horizontal = sideInUse === 'top' || sideInUse === 'bottom'

@@ -270,6 +270,46 @@ The scale follows explicit `[data-theme="light|dark"]` scopes and the system pre
 
 Elevation recipes include their own fine outline. Floating popups reserve a transparent 1px border for layout instead of adding a second visible outline; tooltip arrows use the matching semantic edge color.
 
+## Charts
+
+Use `BarChart`, `LineChart`, `DonutChart`, `PieChart`, or `SankeyChart` from `larsui` with the shared chart color tokens.
+
+```tsx
+import { BarChart, DonutChart } from 'larsui'
+import 'larsui/style.css'
+
+<BarChart
+  label="Cash flow"
+  categories={['Apr', 'May']}
+  series={[
+    { id: 'income', label: 'Income', color: 'green', values: [3200, 4100] },
+    { id: 'expenses', label: 'Expenses', color: 'tomato', values: [2400, 2700] },
+  ]}
+  structured
+  barWidth="wide"
+  menu
+/>
+
+<DonutChart
+  label="Spending"
+  center="largest"
+  slices={[
+    { id: 'housing', label: 'Housing', color: 'blue', value: 2240 },
+    { id: 'food', label: 'Food', color: 'orange', value: 1680 },
+  ]}
+  menu
+/>
+```
+
+All charts provide an accessible data table. Set `menu` to show the kebab menu with **Show data table** and **Hide data table** actions. Marks have immediate hover and focus tooltips. Use the arrow keys, Home, and End to move between marks. Values are formatted as USD by default, and `formatValue` accepts a custom formatter.
+
+- **Bar charts** support vertical groups or horizontal rows, `grouped={false}` for spaced bars, and `barWidth="narrow"` or `"wide"`. A single series produces standalone bars. Horizontal rows display the first visible series. Use `structured` to show the vertical value axis and `maximum` to set its ceiling.
+- **Line charts** support structured axes with `axis="left"` (the default) or `"right"`, optional `grid="both"`, `sparkline`, and a persistent `callout`. Use `toolbar` to place a `SegmentedControl` of up to seven range choices. The square and cornered control styles are both supported.
+- **Donut and pie charts** use labeled slices. Set a donut's `center` to `"largest"`, `"total"`, or `"off"`. The computed readout follows visible slices and updates with the active slice. `centerLabel` and `centerValue` also allow a custom resting readout. Set `legend={false}` to hide the legend.
+- **Sankey charts** accept uniquely identified nodes with zero-based `column` positions and links with `source`, `target`, and `value`. Graphs with four or more columns scroll horizontally. Set `labels={false}` to hide node labels.
+
+Provide one finite number per category and stable, unique IDs for series, slices, and nodes. Bar values, slice values, and Sankey flows are nonnegative. Sankey links connect nodes in ascending columns, with conserved totals through intermediate nodes.
+
 ## Tooltip
 
 The optional `lars-tooltip-inline` class is included in `larsui/style.css` and styles a button as the inline indigo trigger shown in the example. Any focusable native element can be used as the trigger. A custom trigger component must pass the received DOM props and ref to its underlying element. `className` on `Tooltip` styles the popup, not the trigger.

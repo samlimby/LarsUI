@@ -32,7 +32,7 @@ export type SegmentedControlOption = {
 export type SegmentedControlProps = {
   /** Accessible name for the group of choices. */
   label: string
-  /** Between 2 and 5 choices. Invalid counts render nothing. */
+  /** Between 2 and 7 choices. Invalid counts render nothing. */
   options: readonly SegmentedControlOption[]
   /** Falls back visually to the first option when it is not in options. */
   value?: string
@@ -67,9 +67,9 @@ export function SegmentedControl({
   const prefersReducedMotion = useReducedMotion()
   const [internalValue, setInternalValue] = useState(defaultValue ?? options[0]?.value ?? '')
 
-  if (options.length < 2 || options.length > 5) {
+  if (options.length < 2 || options.length > 7) {
     if (import.meta.env.DEV) {
-      console.warn('SegmentedControl requires between 2 and 5 options; nothing was rendered.')
+      console.warn('SegmentedControl requires between 2 and 7 options; nothing was rendered.')
     }
     return null
   }

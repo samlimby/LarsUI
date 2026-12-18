@@ -1,6 +1,7 @@
 import { Button as BaseButton } from '@base-ui/react/button'
+import { ScrollArea } from '@base-ui/react/scroll-area'
 import { Select } from '@base-ui/react/select'
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, LayoutGroup, motion, useAnimate, useReducedMotion } from 'framer-motion'
 import { Info } from 'lucide-react'
 import { siteUpdatedAt } from 'virtual:larsui-site-metadata'
 import { memo, startTransition, useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -3602,56 +3603,98 @@ function countOptions(min: number, max: number) {
   })
 }
 
+function AnimatedChartPreview({ code, config }: { code: string; config: Parameters<typeof ChartExample>[0] }) {
+  const [shown, setShown] = useState({ code, config })
+  const [scope, animate] = useAnimate<HTMLDivElement>()
+  const reduceMotion = useReducedMotion()
+
+  useLayoutEffect(() => {
+    const preview = scope.current
+    if (!preview) return
+    let cancelled = false
+    const changing = shown.code !== code
+    const animation = animate(preview, { opacity: changing ? 0 : 1 }, {
+      duration: changing ? 0.09 : reduceMotion ? 0.1 : 0.18,
+      ease: [0.25, 0.46, 0.45, 0.94],
+    })
+    if (changing) {
+      void animation.then(() => {
+        if (!cancelled) setShown({ code, config })
+      })
+    }
+    return () => {
+      cancelled = true
+      animation.stop()
+    }
+  }, [animate, code, config, reduceMotion, scope, shown.code])
+
+  return (
+    <div className="lars-chart-preview" inert={shown.code !== code} ref={scope}>
+      <LivePreview className="lars-live-preview">
+        <ChartExample {...shown.config} />
+      </LivePreview>
+    </div>
+  )
+}
+
 function ChartsConfigurator() {
   const [kind, setKind] = useState<ChartDemoKind>('bar')
   const [orientation, setOrientation] = useState<'vertical' | 'horizontal'>('vertical')
+  const [grouped, setGrouped] = useState(true)
+  const [barWidth, setBarWidth] = useState<'narrow' | 'wide'>('narrow')
   const [structured, setStructured] = useState(false)
   const [line, setLine] = useState<ChartDemoLine>('unstructured')
+  const [axis, setAxis] = useState<'left' | 'right'>('left')
+  const [rangeAppearance, setRangeAppearance] = useState<SegmentedControlType | 'off'>('square')
   const [donutSegments, setDonutSegments] = useState('5')
   const [pieSegments, setPieSegments] = useState('6')
   const [center, setCenter] = useState<ChartDemoCenter>('largest')
   const [legend, setLegend] = useState(true)
+  const [menu, setMenu] = useState(false)
   const [total, setTotal] = useState(true)
   const [tiers, setTiers] = useState<ChartDemoTiers>('two')
   const [flows, setFlows] = useState('5')
   const [wideFlows, setWideFlows] = useState('7')
   const [labels, setLabels] = useState(true)
   const segments = kind === 'pie' ? Number(pieSegments) : Number(donutSegments)
-  const flowCount = tiers === 'three' ? Number(wideFlows) : Number(flows)
-  const code = chartExampleCode({
+  const flowCount = tiers === 'two' ? Number(flows) : Number(wideFlows)
+  const config = useMemo(() => ({
+    axis,
+    barWidth,
     center,
+    grouped,
     flows: flowCount,
     kind,
     labels,
     legend,
     line,
+    menu,
     orientation,
+    rangeAppearance,
     segments,
     structured,
     tiers,
     total,
-  })
+  }), [axis, barWidth, center, grouped, flowCount, kind, labels, legend, line, menu, orientation, rangeAppearance, segments, structured, tiers, total])
+  const code = chartExampleCode(config)
 
   return (
     <LiveExample code={code}>
       <div className="lars-configurator lars-configurator--charts">
-        <div className="lars-stage lars-component-canvas lars-component-canvas--charts">
-          <LivePreview className="lars-live-preview">
-            <ChartExample
-              center={center}
-              flows={flowCount}
-              kind={kind}
-              labels={labels}
-              legend={legend}
-              line={line}
-              orientation={orientation}
-              segments={segments}
-              structured={structured}
-              tiers={tiers}
-              total={total}
-            />
-          </LivePreview>
-        </div>
+        <ScrollArea.Root className="lars-stage lars-component-canvas lars-component-canvas--charts">
+          <ScrollArea.Viewport aria-label="Chart preview" className="lars-chart-preview-viewport" role="region">
+            <ScrollArea.Content className="lars-chart-preview-content" style={{ minWidth: '100%' }}>
+              <AnimatedChartPreview code={code} config={config} />
+            </ScrollArea.Content>
+          </ScrollArea.Viewport>
+          <ScrollArea.Scrollbar className="lars-input__scrollbar lars-chart-preview-scrollbar" orientation="horizontal">
+            <ScrollArea.Thumb className="lars-input__scrollbar-thumb" />
+          </ScrollArea.Scrollbar>
+          <ScrollArea.Scrollbar className="lars-input__scrollbar lars-chart-preview-scrollbar">
+            <ScrollArea.Thumb className="lars-input__scrollbar-thumb" />
+          </ScrollArea.Scrollbar>
+          <ScrollArea.Corner />
+        </ScrollArea.Root>
 
         <aside className="lars-properties" aria-labelledby="chart-properties-title">
           <header className="lars-properties__header">
@@ -3683,6 +3726,28 @@ function ChartsConfigurator() {
             )}
             {kind === 'bar' && orientation === 'vertical' && (
               <PropertySelect
+                label="Bars"
+                onChange={(next) => setGrouped(next === 'grouped')}
+                options={[
+                  { label: 'Grouped', value: 'grouped' },
+                  { label: 'Standalone', value: 'standalone' },
+                ]}
+                value={grouped ? 'grouped' : 'standalone'}
+              />
+            )}
+            {kind === 'bar' && (
+              <PropertySelect
+                label="Bar width"
+                onChange={setBarWidth}
+                options={[
+                  { label: 'Narrow', value: 'narrow' },
+                  { label: 'Wide', value: 'wide' },
+                ]}
+                value={barWidth}
+              />
+            )}
+            {kind === 'bar' && orientation === 'vertical' && (
+              <PropertySelect
                 label="Axis"
                 onChange={(next) => setStructured(next === 'structured')}
                 options={[
@@ -3704,6 +3769,29 @@ function ChartsConfigurator() {
                 ]}
                 value={line}
               />
+            )}
+            {kind === 'line' && line === 'structured' && (
+              <>
+                <PropertySelect
+                  label="Y-axis"
+                  onChange={setAxis}
+                  options={[
+                    { label: 'Left', value: 'left' },
+                    { label: 'Right', value: 'right' },
+                  ]}
+                  value={axis}
+                />
+                <PropertySelect
+                  label="Range appearance"
+                  onChange={setRangeAppearance}
+                  options={[
+                    { label: 'Square', value: 'square' },
+                    { label: 'Cornered', value: 'cornered' },
+                    { label: 'Off', value: 'off' },
+                  ]}
+                  value={rangeAppearance}
+                />
+              </>
             )}
             {kind === 'donut' && (
               <PropertySelect
@@ -3751,6 +3839,8 @@ function ChartsConfigurator() {
                 options={[
                   { label: 'Two', value: 'two' },
                   { label: 'Three', value: 'three' },
+                  { label: 'Four', value: 'four' },
+                  { label: 'Five', value: 'five' },
                 ]}
                 value={tiers}
               />
@@ -3758,9 +3848,9 @@ function ChartsConfigurator() {
             {kind === 'sankey' && (
               <PropertySelect
                 label="Flows"
-                onChange={tiers === 'three' ? setWideFlows : setFlows}
-                options={countOptions(tiers === 'three' ? 3 : 2, 7)}
-                value={tiers === 'three' ? wideFlows : flows}
+                onChange={tiers === 'two' ? setFlows : setWideFlows}
+                options={countOptions(tiers === 'two' ? 2 : 3, 7)}
+                value={tiers === 'two' ? flows : wideFlows}
               />
             )}
             {kind === 'sankey' && (
@@ -3785,6 +3875,15 @@ function ChartsConfigurator() {
                 value={total ? 'on' : 'off'}
               />
             )}
+            <PropertySelect
+              label="Kebab menu"
+              onChange={(next) => setMenu(next === 'on')}
+              options={[
+                { label: 'On', value: 'on' },
+                { label: 'Off', value: 'off' },
+              ]}
+              value={menu ? 'on' : 'off'}
+            />
           </div>
         </aside>
       </div>

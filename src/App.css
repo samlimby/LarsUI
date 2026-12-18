@@ -899,10 +899,73 @@ html:has(.lars-configurator--buttons) { scrollbar-gutter: stable; }
 .lars-configurator--charts { align-items: start; }
 .lars-configurator--charts .lars-properties { overflow: auto; }
 .lars-component-canvas.lars-component-canvas--charts {
+  container-type: inline-size;
+  display: block;
   height: auto;
   min-height: 480px;
-  overflow: auto;
+  padding: 0;
+  overflow: hidden;
 }
+
+.lars-configurator--charts .lars-component-canvas--charts figure.lars-chart {
+  --chart-surface: var(--lars-container-subtle);
+  min-width: var(--chart-plot-min-width, 0);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.lars-chart-preview {
+  width: 100%;
+  min-width: 0;
+}
+
+.lars-chart-preview-viewport {
+  width: 100%;
+  min-height: 478px;
+  max-height: max(478px, 75svh);
+  scrollbar-width: none;
+}
+
+.lars-chart-preview-content {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 478px;
+  padding: 48px 24px 58px;
+}
+
+.lars-chart-preview-content:has(.lars-sankey__viewport[data-wide]) { width: max-content; }
+
+.lars-component-canvas--charts .lars-sankey__viewport[data-wide] { overflow: visible; }
+
+.lars-component-canvas--charts .lars-chart:has(.lars-sankey__viewport[data-wide]) {
+  container-type: normal;
+  width: max(var(--chart-plot-min-width), calc(100cqi - var(--size-48)));
+}
+
+.lars-component-canvas--charts .lars-chart:has(.lars-sankey__viewport[data-wide]) :is(.lars-chart__heading, .lars-chart__table-detail) {
+  position: sticky;
+  inset-inline-start: var(--size-24);
+  width: calc(100cqi - var(--size-48));
+  max-width: 100%;
+  align-self: flex-start;
+}
+
+.lars-chart-preview-scrollbar.lars-input__scrollbar {
+  margin: var(--size-4);
+  opacity: 1;
+}
+
+.lars-chart-preview-scrollbar[data-orientation='horizontal'] {
+  width: auto;
+  height: var(--spacing-1);
+}
+
+.lars-chart-preview-scrollbar[data-orientation='horizontal'] .lars-input__scrollbar-thumb { height: 100%; }
 
 .lars-properties {
   display: flex;

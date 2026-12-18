@@ -1,9 +1,8 @@
-import { LayoutGroup, motion, useReducedMotion } from 'framer-motion'
-import { useId, useState } from 'react'
+import { useState } from 'react'
+import { SegmentedControl, type SegmentedControlType } from '../SegmentedControl'
 import { BarChart } from './BarChart'
-import { formatCurrency, formatPercent, niceDomain } from './format'
+import { formatCurrency, niceDomain } from './format'
 import './Charts.css'
-import { CHART_COLORS } from './types'
 import { LineChart } from './LineChart'
 import { DonutChart, PieChart } from './ShareChart'
 import { SankeyChart } from './SankeyChart'
@@ -74,74 +73,39 @@ function paddedDomain(values: readonly number[]) {
   return niceDomain(low - pad, high + pad)
 }
 
-function ChartRange({
-  label,
-  value,
-  onChange,
-}: {
-  label: string
-  value: string
-  onChange: (value: string) => void
-}) {
-  const name = useId()
-  const reduceMotion = useReducedMotion()
-  return (
-    <fieldset className="lars-chart__range">
-      <legend className="lars-chart__sr">{label}</legend>
-      <LayoutGroup id={name}>
-        {RANGES.map((option) => {
-          const selected = option.value === value
-          return (
-            <label className="lars-chart__range-item" data-selected={selected ? 'true' : undefined} key={option.value}>
-              <input
-                checked={selected}
-                className="lars-chart__sr"
-                name={name}
-                onChange={() => onChange(option.value)}
-                type="radio"
-                value={option.value}
-              />
-              {selected && (
-                reduceMotion
-                  ? <span aria-hidden="true" className="lars-chart__range-indicator" />
-                  : (
-                    <motion.span
-                      aria-hidden="true"
-                      className="lars-chart__range-indicator"
-                      layoutId={`${name}-range`}
-                      transition={{ type: 'spring', duration: 0.32, bounce: 0 }}
-                    />
-                  )
-              )}
-              <span>{option.label}</span>
-            </label>
-          )
-        })}
-      </LayoutGroup>
-    </fieldset>
-  )
-}
-
-function axisFigures(value: number) {
-  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value)
-}
-
-function NetWorth({ structured }: { structured: boolean }) {
-  const [range, setRange] = useState<(typeof RANGES)[number]['value']>('YTD')
+function netWorthDomain(range: keyof typeof NET_WORTH) {
   const data = NET_WORTH[range]
-  const domain = range === 'YTD'
+  return range === 'YTD'
     ? { min: 80000, max: 140000, tickCount: 4 }
     : paddedDomain([...data.current, ...data.previous])
+}
+
+const axisNumberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
+
+function axisFigures(value: number) {
+  return axisNumberFormat.format(value)
+}
+
+function NetWorth({ axis = 'left', menu, rangeAppearance = 'square', structured }: {
+  axis?: 'left' | 'right'
+  menu?: boolean
+  rangeAppearance?: SegmentedControlType | 'off'
+  structured: boolean
+}) {
+  const [range, setRange] = useState<(typeof RANGES)[number]['value']>('YTD')
+  const data = NET_WORTH[range]
+  const domain = netWorthDomain(range)
 
   return (
     <LineChart
-      axis="right"
+      axis={axis}
       categories={data.categories}
       change={data.change}
       domain={structured ? domain : undefined}
       formatValue={structured ? axisFigures : undefined}
       grid={structured ? 'both' : 'horizontal'}
       label="Net worth"
+      menu={menu}
       series={[
         { id: 'current', label: 'This year', color: 'teal', fill: true, values: data.current },
         { id: 'previous', label: 'Last year', color: 'indigo', values: data.previous },
@@ -149,22 +113,17 @@ function NetWorth({ structured }: { structured: boolean }) {
       seriesKey={range}
       structured={structured}
       tickCount={domain.tickCount}
-      toolbar={structured ? <ChartRange label="Range" onChange={(next) => setRange(next as typeof range)} value={range} /> : undefined}
+      toolbar={structured && rangeAppearance !== 'off' ? (
+        <SegmentedControl
+          label="Range"
+          onValueChange={(next) => setRange(next as typeof range)}
+          options={RANGES}
+          type={rangeAppearance}
+          value={range}
+        />
+      ) : undefined}
       value="$128,400"
     />
-  )
-}
-
-function ChartScale() {
-  return (
-    <ul aria-label="Chart colors" className="lars-chart-scale">
-      {CHART_COLORS.map((color) => (
-        <li key={color}>
-          <span aria-hidden="true" className="lars-chart__swatch" data-color={color} />
-          {color}
-        </li>
-      ))}
-    </ul>
   )
 }
 
@@ -180,7 +139,7 @@ const CASH_FLOW = {
 
 export type ChartDemoKind = 'bar' | 'line' | 'donut' | 'pie' | 'sankey'
 export type ChartDemoLine = 'unstructured' | 'structured' | 'sparkline' | 'callout'
-export type ChartDemoTiers = 'two' | 'three'
+export type ChartDemoTiers = 'two' | 'three' | 'four' | 'five'
 export type ChartDemoCenter = 'off' | 'largest' | 'total'
 
 const SPENDING = [
@@ -226,9 +185,22 @@ const THREE_TIER = [
 ]
 
 const THREE_GROUPS = [
-  { id: 'needs', label: 'Needs', color: 'indigo' as const },
-  { id: 'wants', label: 'Wants', color: 'orange' as const },
-  { id: 'saved', label: 'Saved', color: 'green' as const },
+  { id: 'needs', label: 'Needs', color: 'indigo' as const, account: 'expenses' },
+  { id: 'wants', label: 'Wants', color: 'orange' as const, account: 'expenses' },
+  { id: 'saved', label: 'Saved', color: 'green' as const, account: 'saving' },
+]
+
+const SPENDING_ACCOUNTS = [
+  { id: 'expenses', label: 'Expenses', color: 'indigo' as const },
+  { id: 'saving', label: 'Savings', color: 'green' as const },
+]
+
+const SPENDING_SUBGROUPS = [
+  { id: 'household', label: 'Household', color: 'indigo' as const, group: 'needs', ends: ['housing', 'utilities'] },
+  { id: 'mobility', label: 'Mobility', color: 'teal' as const, group: 'needs', ends: ['transport'] },
+  { id: 'daily', label: 'Daily', color: 'orange' as const, group: 'wants', ends: ['food'] },
+  { id: 'personal', label: 'Personal', color: 'amber' as const, group: 'wants', ends: ['shopping'] },
+  { id: 'reserve', label: 'Reserve', color: 'green' as const, group: 'saved', ends: ['emergency', 'investments'] },
 ]
 
 const THREE_TIER_PRIORITY = ['housing', 'food', 'emergency', 'utilities', 'shopping', 'transport', 'investments']
@@ -239,10 +211,6 @@ function sliceCount(count: number | undefined, fallback: number, max: number) {
 
 function shareTotal(slices: readonly { value: number }[]) {
   return slices.reduce((sum, slice) => sum + slice.value, 0)
-}
-
-function largestSlice<T extends { value: number }>(slices: readonly T[]) {
-  return slices.reduce((best, slice) => (slice.value > best.value ? slice : best))
 }
 
 function spendingSlices(count?: number) {
@@ -266,63 +234,97 @@ function twoTier(count?: number) {
   }
 }
 
-function threeTier(count?: number) {
+function layeredSpending(tiers: Exclude<ChartDemoTiers, 'two'>, count?: number) {
   const keep = new Set(THREE_TIER_PRIORITY.slice(0, Math.max(3, Math.min(count ?? 7, THREE_TIER.length))))
   const ends = THREE_TIER.filter((item) => keep.has(item.id))
   const groups = THREE_GROUPS.filter((group) => ends.some((item) => item.group === group.id))
+  const subgroups = tiers === 'three' ? [] : SPENDING_SUBGROUPS.filter((group) => group.ends.some((id) => keep.has(id)))
+  const accounts = tiers === 'five' ? SPENDING_ACCOUNTS.filter((account) => groups.some((group) => group.account === account.id)) : []
+  const groupColumn = tiers === 'five' ? 2 : 1
+  const endColumn = groupColumn + (tiers === 'three' ? 1 : 2)
   const total = shareTotal(ends)
   return {
     total,
     nodes: [
       { id: 'income', label: 'Income', column: 0, color: 'indigo' as const, value: total },
-      ...groups.map((group) => ({ id: group.id, label: group.label, column: 1, color: group.color })),
-      ...ends.map((item) => ({ id: item.id, label: item.label, column: 2, color: item.color })),
+      ...accounts.map((account) => ({ ...account, column: 1 })),
+      ...groups.map((group) => ({ id: group.id, label: group.label, column: groupColumn, color: group.color })),
+      ...subgroups.map((group) => ({ id: group.id, label: group.label, column: groupColumn + 1, color: group.color })),
+      ...ends.map((item) => ({ id: item.id, label: item.label, column: endColumn, color: item.color })),
     ],
     links: [
-      ...groups.map((group) => ({
+      ...accounts.map((account) => ({
         source: 'income',
+        target: account.id,
+        value: shareTotal(ends.filter((item) => groups.some((group) => group.id === item.group && group.account === account.id))),
+      })),
+      ...groups.map((group) => ({
+        source: tiers === 'five' ? group.account : 'income',
         target: group.id,
         value: shareTotal(ends.filter((item) => item.group === group.id)),
       })),
-      ...ends.map((item) => ({ source: item.group, target: item.id, value: item.value })),
+      ...subgroups.map((group) => ({
+        source: group.group,
+        target: group.id,
+        value: shareTotal(ends.filter((item) => group.ends.includes(item.id))),
+      })),
+      ...ends.map((item) => ({
+        source: subgroups.find((group) => group.ends.includes(item.id))?.id ?? item.group,
+        target: item.id,
+        value: item.value,
+      })),
     ],
   }
 }
 
 function sankeyModel(tiers: ChartDemoTiers, flows?: number) {
-  return tiers === 'three' ? threeTier(flows) : twoTier(flows)
+  return tiers === 'two' ? twoTier(flows) : layeredSpending(tiers, flows)
 }
 
-export function ChartExample({
-  kind,
-  orientation = 'vertical',
-  structured = false,
-  center = 'largest',
-  legend = true,
-  line = 'unstructured',
-  segments,
-  flows,
-  labels = true,
-  tiers = 'two',
-  total = true,
-}: {
+type ChartDemoConfig = {
   kind: ChartDemoKind
   orientation?: 'vertical' | 'horizontal'
+  grouped?: boolean
+  barWidth?: 'narrow' | 'wide'
   structured?: boolean
   center?: ChartDemoCenter
   legend?: boolean
   line?: ChartDemoLine
+  axis?: 'left' | 'right'
+  rangeAppearance?: SegmentedControlType | 'off'
+  menu?: boolean
   segments?: number
   flows?: number
   labels?: boolean
   tiers?: ChartDemoTiers
   total?: boolean
-}) {
+}
+
+export function ChartExample({
+  kind,
+  orientation = 'vertical',
+  grouped = true,
+  barWidth = 'narrow',
+  structured = false,
+  center = 'largest',
+  legend = true,
+  line = 'unstructured',
+  axis = 'left',
+  rangeAppearance = 'square',
+  menu,
+  segments,
+  flows,
+  labels = true,
+  tiers = 'two',
+  total = true,
+}: ChartDemoConfig) {
   if (kind === 'bar' && orientation === 'horizontal') {
     return (
       <BarChart
+        barWidth={barWidth}
         categories={['Collected', 'Open', 'Overdue']}
         label="Invoices"
+        menu={menu}
         orientation="horizontal"
         series={[{
           id: 'invoices',
@@ -337,11 +339,21 @@ export function ChartExample({
   }
 
   if (kind === 'bar') {
-    return <BarChart {...CASH_FLOW} maximum={structured ? 8000 : undefined} structured={structured} />
+    return (
+      <BarChart
+        {...CASH_FLOW}
+        barWidth={barWidth}
+        grouped={grouped}
+        maximum={structured ? 8000 : undefined}
+        menu={menu}
+        series={grouped ? CASH_FLOW.series : CASH_FLOW.series.slice(0, 1)}
+        structured={structured}
+      />
+    )
   }
 
   if (kind === 'line' && (line === 'unstructured' || line === 'structured')) {
-    return <NetWorth structured={line === 'structured'} />
+    return <NetWorth axis={axis} menu={menu} rangeAppearance={rangeAppearance} structured={line === 'structured'} />
   }
 
   if (kind === 'line' && line === 'sparkline') {
@@ -349,6 +361,7 @@ export function ChartExample({
       <LineChart
         categories={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}
         label="Balance"
+        menu={menu}
         series={[{ id: 'balance', label: 'Balance', color: 'teal', fill: true, values: [4200, 4380, 4310, 4520, 4480, 4710, 4860] }]}
         sparkline
         value="$4,860"
@@ -364,6 +377,7 @@ export function ChartExample({
         categoryLabels="ends"
         domain={{ min: 0, max: 3 }}
         label="Gross volume"
+        menu={menu}
         series={[{ id: 'volume', label: 'Volume', color: 'violet', values: [0.4, 0.42, 0.38, 0.41, 0.4, 0.55, 2.42] }]}
         value="$2.42"
       />
@@ -373,13 +387,12 @@ export function ChartExample({
   if (kind === 'donut') {
     const slices = spendingSlices(segments)
     const amount = shareTotal(slices)
-    const lead = largestSlice(slices)
     return (
       <DonutChart
-        centerLabel={center === 'off' ? undefined : center === 'total' ? 'Total' : lead.label}
-        centerValue={center === 'off' ? undefined : center === 'total' ? formatCurrency(amount) : formatPercent(lead.value, amount)}
+        center={center}
         label="Spending"
         legend={legend}
+        menu={menu}
         slices={slices}
         value={total ? formatCurrency(amount) : undefined}
       />
@@ -392,6 +405,7 @@ export function ChartExample({
       <PieChart
         label="Asset breakdown"
         legend={legend}
+        menu={menu}
         slices={slices}
         value={total ? formatCurrency(shareTotal(slices)) : undefined}
       />
@@ -404,6 +418,7 @@ export function ChartExample({
       label="Spending flow"
       labels={labels}
       links={flow.links}
+      menu={menu}
       nodes={flow.nodes}
       value={total ? formatCurrency(flow.total) : undefined}
     />
@@ -425,28 +440,24 @@ function linkCode(links: readonly { source: string; target: string; value: numbe
 export function chartExampleCode({
   kind,
   orientation = 'vertical',
+  grouped = true,
+  barWidth = 'narrow',
   structured = false,
   center = 'largest',
   legend = true,
   line = 'unstructured',
+  axis = 'left',
+  rangeAppearance = 'square',
+  menu,
   segments,
   flows,
   labels = true,
   tiers = 'two',
   total = true,
-}: {
-  kind: ChartDemoKind
-  orientation?: 'vertical' | 'horizontal'
-  structured?: boolean
-  center?: ChartDemoCenter
-  legend?: boolean
-  line?: ChartDemoLine
-  segments?: number
-  flows?: number
-  labels?: boolean
-  tiers?: ChartDemoTiers
-  total?: boolean
-}) {
+}: ChartDemoConfig) {
+  const menuAttribute = menu ? '\n      menu' : ''
+  const widthAttribute = barWidth === 'wide' ? '\n      barWidth="wide"' : ''
+
   if (kind === 'bar' && orientation === 'horizontal') {
     return `import { BarChart } from 'larsui'
 import 'larsui/style.css'
@@ -454,7 +465,7 @@ import 'larsui/style.css'
 export function Example() {
   return (
     <BarChart
-      label="Invoices"
+      label="Invoices"${menuAttribute}${widthAttribute}
       value="$9,200"
       orientation="horizontal"
       categories={['Collected', 'Open', 'Overdue']}
@@ -477,12 +488,11 @@ import 'larsui/style.css'
 export function Example() {
   return (
     <BarChart
-      label="Cash flow"
+      label="Cash flow"${menuAttribute}${widthAttribute}${grouped ? '' : '\n      grouped={false}'}
       value="$6,420"
       categories={['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep']}
       series={[
-        { id: 'income', label: 'Income', color: 'green', values: [3200, 4100, 3600, 6400, 4800, 8000] },
-        { id: 'expenses', label: 'Expenses', color: 'tomato', values: [2400, 2700, 2900, 2600, 3300, 3100] },
+        { id: 'income', label: 'Income', color: 'green', values: [3200, 4100, 3600, 6400, 4800, 8000] },${grouped ? "\n        { id: 'expenses', label: 'Expenses', color: 'tomato', values: [2400, 2700, 2900, 2600, 3300, 3100] }," : ''}
       ]}${structured ? '\n      structured\n      maximum={8000}' : ''}
     />
   )
@@ -490,26 +500,56 @@ export function Example() {
   }
 
   if (kind === 'line' && line === 'structured') {
-    return `import { LineChart } from 'larsui'
+    const showRange = rangeAppearance !== 'off'
+    const ranges = showRange ? RANGES : RANGES.filter(({ value }) => value === 'YTD')
+    const rangeData = ranges.map(({ value }) => {
+      const data = NET_WORTH[value]
+      return `  '${value}': {
+    categories: ${JSON.stringify(data.categories)},
+    current: ${JSON.stringify(data.current)},
+    previous: ${JSON.stringify(data.previous)},
+    change: '${data.change}',
+    domain: ${JSON.stringify(netWorthDomain(value))},
+  },`
+    }).join('\n')
+    const rangeImport = showRange ? "import { useState } from 'react'\n" : ''
+    const rangeSelector = showRange ? `
+      toolbar={
+        <SegmentedControl
+          label="Range"
+          options={Object.keys(RANGE_DATA).map(value => ({ value, label: value }))}
+          value={range}
+          onValueChange={(next) => setRange(next as keyof typeof RANGE_DATA)}
+          type="${rangeAppearance}"
+        />
+      }` : ''
+    return `${rangeImport}import { LineChart${showRange ? ', SegmentedControl' : ''} } from 'larsui'
 import 'larsui/style.css'
 
+const RANGE_DATA = {
+${rangeData}
+}
+
 export function Example() {
+  ${showRange ? "const [range, setRange] = useState<keyof typeof RANGE_DATA>('YTD')" : "const range = 'YTD'"}
+  const data = RANGE_DATA[range]
   return (
     <LineChart
-      label="Net worth"
+      label="Net worth"${menuAttribute}
       value="$128,400"
-      change="+18.9%"
+      change={data.change}
       structured
-      axis="right"
+      axis="${axis}"
       grid="both"
-      domain={{ min: 80000, max: 140000 }}
-      tickCount={4}
-      categories={['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep']}
+      domain={data.domain}
+      tickCount={data.domain.tickCount}
+      categories={data.categories}
       formatValue={(value) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(value)}
+      seriesKey={range}
       series={[
-        { id: 'current', label: 'This year', color: 'teal', fill: true, values: [87900, 94200, 104200, 112100, 122100, 128400] },
-        { id: 'previous', label: 'Last year', color: 'indigo', values: [84200, 87900, 92100, 95800, 102100, 107900] },
-      ]}
+        { id: 'current', label: 'This year', color: 'teal', fill: true, values: data.current },
+        { id: 'previous', label: 'Last year', color: 'indigo', values: data.previous },
+      ]}${rangeSelector}
     />
   )
 }`
@@ -522,7 +562,7 @@ import 'larsui/style.css'
 export function Example() {
   return (
     <LineChart
-      label="Balance"
+      label="Balance"${menuAttribute}
       value="$4,860"
       sparkline
       categories={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}
@@ -539,7 +579,7 @@ import 'larsui/style.css'
 export function Example() {
   return (
     <LineChart
-      label="Gross volume"
+      label="Gross volume"${menuAttribute}
       value="$2.42"
       categoryLabels="ends"
       domain={{ min: 0, max: 3 }}
@@ -558,7 +598,7 @@ import 'larsui/style.css'
 export function Example() {
   return (
     <LineChart
-      label="Net worth"
+      label="Net worth"${menuAttribute}
       value="$128,400"
       change="+18.9%"
       categories={['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep']}
@@ -574,19 +614,14 @@ export function Example() {
   if (kind === 'donut') {
     const slices = spendingSlices(segments)
     const amount = shareTotal(slices)
-    const lead = largestSlice(slices)
-    const centerAttrs = center === 'off'
-      ? ''
-      : center === 'total'
-        ? `\n      centerLabel="Total"\n      centerValue="${formatCurrency(amount)}"`
-        : `\n      centerLabel="${lead.label}"\n      centerValue="${formatPercent(lead.value, amount)}"`
+    const centerAttrs = `\n      center="${center}"`
     return `import { DonutChart } from 'larsui'
 import 'larsui/style.css'
 
 export function Example() {
   return (
     <DonutChart
-      label="Spending"${total ? `\n      value="${formatCurrency(amount)}"` : ''}${centerAttrs}${legend ? '' : '\n      legend={false}'}
+      label="Spending"${menuAttribute}${total ? `\n      value="${formatCurrency(amount)}"` : ''}${centerAttrs}${legend ? '' : '\n      legend={false}'}
       slices={[
 ${sliceCode(slices)}
       ]}
@@ -603,7 +638,7 @@ import 'larsui/style.css'
 export function Example() {
   return (
     <PieChart
-      label="Asset breakdown"${total ? `\n      value="${formatCurrency(shareTotal(slices))}"` : ''}${legend ? '' : '\n      legend={false}'}
+      label="Asset breakdown"${menuAttribute}${total ? `\n      value="${formatCurrency(shareTotal(slices))}"` : ''}${legend ? '' : '\n      legend={false}'}
       slices={[
 ${sliceCode(slices)}
       ]}
@@ -619,7 +654,7 @@ import 'larsui/style.css'
 export function Example() {
   return (
     <SankeyChart
-      label="Spending flow"${total ? `\n      value="${formatCurrency(flow.total)}"` : ''}${labels ? '' : '\n      labels={false}'}
+      label="Spending flow"${menuAttribute}${total ? `\n      value="${formatCurrency(flow.total)}"` : ''}${labels ? '' : '\n      labels={false}'}
       nodes={[
 ${nodeCode(flow.nodes)}
       ]}
@@ -637,179 +672,6 @@ export function ChartsStage() {
       <div className="lars-charts__stage">
         <BarChart {...CASH_FLOW} />
       </div>
-    </div>
-  )
-}
-
-export function ChartsGallery() {
-  return (
-    <div className="lars-charts">
-      <section aria-labelledby="chart-colors-title" className="lars-charts__group">
-        <h2 id="chart-colors-title">Colors</h2>
-        <ChartScale />
-      </section>
-
-      <section aria-labelledby="chart-bars-title" className="lars-charts__group">
-        <h2 id="chart-bars-title">Bars</h2>
-        <div className="lars-charts__grid">
-          <BarChart
-            categories={['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun']}
-            label="Revenue"
-            series={[{ id: 'revenue', label: 'Revenue', color: 'blue', values: [18400, 16200, 21100, 19800, 24600, 22800] }]}
-            value="$22,800"
-          />
-          <BarChart
-            categories={['Collected', 'Open', 'Overdue']}
-            label="Invoices"
-            orientation="horizontal"
-            series={[{
-              id: 'invoices',
-              label: 'Invoices',
-              color: 'blue',
-              colors: ['green', 'blue', 'tomato'],
-              values: [18400, 9200, 2100],
-            }]}
-            value="$9,200"
-          />
-          <BarChart {...CASH_FLOW} />
-          <BarChart {...CASH_FLOW} maximum={8000} structured />
-        </div>
-      </section>
-
-      <section aria-labelledby="chart-lines-title" className="lars-charts__group">
-        <h2 id="chart-lines-title">Lines</h2>
-        <div className="lars-charts__grid">
-          <NetWorth structured={false} />
-          <div className="lars-charts__wide">
-            <NetWorth structured />
-          </div>
-          <LineChart
-            callout={{ title: 'Today, 21:42', value: '$2.42' }}
-            categories={['00:00', '4:00', '8:00', '12:00', '16:00', '20:00', '24:00']}
-            categoryLabels="ends"
-            domain={{ min: 0, max: 3 }}
-            label="Gross volume"
-            series={[{ id: 'volume', label: 'Volume', color: 'violet', values: [0.4, 0.42, 0.38, 0.41, 0.4, 0.55, 2.42] }]}
-            value="$2.42"
-          />
-          <LineChart
-            categories={['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']}
-            label="Balance"
-            series={[{ id: 'balance', label: 'Balance', color: 'teal', fill: true, values: [4200, 4380, 4310, 4520, 4480, 4710, 4860] }]}
-            sparkline
-            value="$4,860"
-          />
-        </div>
-      </section>
-
-      <section aria-labelledby="chart-shares-title" className="lars-charts__group">
-        <h2 id="chart-shares-title">Shares</h2>
-        <div className="lars-charts__grid">
-          <DonutChart
-            centerLabel="Housing"
-            centerValue="32%"
-            label="Spending"
-            slices={[
-              { id: 'housing', label: 'Housing', value: 2240, color: 'blue' },
-              { id: 'food', label: 'Food', value: 1680, color: 'orange' },
-              { id: 'transport', label: 'Transport', value: 1120, color: 'teal' },
-              { id: 'shopping', label: 'Shopping', value: 1260, color: 'violet' },
-              { id: 'other', label: 'Other', value: 700, color: 'neutral' },
-            ]}
-            value="$7,000"
-          />
-          <DonutChart
-            label="Budget"
-            slices={[
-              { id: 'needs', label: 'Needs', value: 1680, color: 'blue' },
-              { id: 'wants', label: 'Wants', value: 1092, color: 'jade' },
-              { id: 'savings', label: 'Savings', value: 840, color: 'iris' },
-              { id: 'left', label: 'Left', value: 588, color: 'pink' },
-            ]}
-            value="$4,200"
-          />
-          <PieChart
-            label="Asset breakdown"
-            slices={[
-              { id: 'cash', label: 'Cash', value: 29240, color: 'blue' },
-              { id: 'brokerage', label: 'Brokerage', value: 18920, color: 'violet' },
-              { id: 'home', label: 'Home', value: 13760, color: 'iris' },
-              { id: 'retirement', label: 'Retirement', value: 10320, color: 'jade' },
-              { id: 'crypto', label: 'Crypto', value: 7740, color: 'tomato' },
-              { id: 'other', label: 'Other', value: 6020, color: 'cyan' },
-            ]}
-            value="$86,000"
-          />
-          <PieChart
-            label="Allocation"
-            slices={[
-              { id: 'stocks', label: 'Stocks', value: 62500, color: 'teal' },
-              { id: 'bonds', label: 'Bonds', value: 62500, color: 'blue' },
-              { id: 'cash', label: 'Cash', value: 62500, color: 'amber' },
-              { id: 'real-estate', label: 'Real estate', value: 62500, color: 'violet' },
-            ]}
-            value="$250,000"
-          />
-        </div>
-      </section>
-
-      <section aria-labelledby="chart-flows-title" className="lars-charts__group">
-        <h2 id="chart-flows-title">Flows</h2>
-        <div className="lars-charts__grid">
-          <div className="lars-charts__wide">
-            <SankeyChart
-              label="Spending flow"
-              links={[
-                { source: 'income', target: 'housing', value: 4700 },
-                { source: 'income', target: 'food', value: 2700 },
-                { source: 'income', target: 'transport', value: 1700 },
-                { source: 'income', target: 'savings', value: 2000 },
-                { source: 'income', target: 'other', value: 1300 },
-              ]}
-              nodes={[
-                { id: 'income', label: 'Income', column: 0, color: 'indigo', value: 12400 },
-                { id: 'housing', label: 'Housing', column: 1, color: 'indigo' },
-                { id: 'food', label: 'Food', column: 1, color: 'orange' },
-                { id: 'transport', label: 'Transport', column: 1, color: 'teal' },
-                { id: 'savings', label: 'Savings', column: 1, color: 'green' },
-                { id: 'other', label: 'Uncategorized', column: 1, color: 'neutral' },
-              ]}
-              value="$12,400"
-            />
-          </div>
-          <div className="lars-charts__wide">
-            <SankeyChart
-              label="Spending flow"
-              links={[
-                { source: 'income', target: 'needs', value: 6400 },
-                { source: 'income', target: 'wants', value: 4000 },
-                { source: 'income', target: 'saved', value: 2000 },
-                { source: 'needs', target: 'housing', value: 3600 },
-                { source: 'needs', target: 'utilities', value: 1200 },
-                { source: 'needs', target: 'transport', value: 1600 },
-                { source: 'wants', target: 'food', value: 2500 },
-                { source: 'wants', target: 'shopping', value: 1500 },
-                { source: 'saved', target: 'emergency', value: 1200 },
-                { source: 'saved', target: 'investments', value: 800 },
-              ]}
-              nodes={[
-                { id: 'income', label: 'Income', column: 0, color: 'indigo', value: 12400 },
-                { id: 'needs', label: 'Needs', column: 1, color: 'indigo' },
-                { id: 'wants', label: 'Wants', column: 1, color: 'orange' },
-                { id: 'saved', label: 'Saved', column: 1, color: 'green' },
-                { id: 'housing', label: 'Housing', column: 2, color: 'indigo' },
-                { id: 'utilities', label: 'Utilities', column: 2, color: 'blue' },
-                { id: 'transport', label: 'Transport', column: 2, color: 'teal' },
-                { id: 'food', label: 'Food', column: 2, color: 'orange' },
-                { id: 'shopping', label: 'Shopping', column: 2, color: 'amber' },
-                { id: 'emergency', label: 'Emergency', column: 2, color: 'green' },
-                { id: 'investments', label: 'Investments', column: 2, color: 'jade' },
-              ]}
-              value="$12,400"
-            />
-          </div>
-        </div>
-      </section>
     </div>
   )
 }

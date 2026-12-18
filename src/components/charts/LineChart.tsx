@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
-import { Tooltip } from '../Tooltip'
+import { ChartTooltip } from '../Tooltip'
 import { formatCurrency, niceMax } from './format'
-import { ChartFrame, ChartLegend, ChartTable, useChartPointer, useSeriesVisibility } from './parts'
+import { ChartFrame, ChartLegend, chartTooltipSide, useChartPointer, useSeriesVisibility } from './parts'
 import type { ChartSeries } from './types'
 
 const PLOT = 160
@@ -15,12 +15,14 @@ export type LineChartProps = {
   categories: readonly string[]
   series: readonly (ChartSeries & { fill?: boolean })[]
   structured?: boolean
+  /** Side of the Y-axis in structured charts. Defaults to left. */
   axis?: 'left' | 'right'
   /** Vertical rules, as on a quote chart. */
   grid?: 'horizontal' | 'both'
   /** Show only the first and last category, for a 24-hour axis. */
   categoryLabels?: 'all' | 'ends'
   sparkline?: boolean
+  menu?: boolean
   /** Keep a readout on the last point until the reader chooses another. */
   callout?: { title: string; value: string }
   toolbar?: ReactNode
@@ -37,10 +39,11 @@ export function LineChart({
   categories,
   series,
   structured = false,
-  axis = 'right',
+  axis = 'left',
   grid = 'horizontal',
   categoryLabels = 'all',
   sparkline = false,
+  menu,
   callout,
   toolbar,
   formatValue = formatCurrency,
@@ -49,20 +52,24 @@ export function LineChart({
   seriesKey = 'line',
 }: LineChartProps) {
   const { hidden, toggle } = useSeriesVisibility(series.map((item) => item.id))
-  const { plotRef, active, show, hide, onKeyDown } = useChartPointer()
-  const visible = series.filter((item) => !hidden.has(item.id))
+  const plottedSeries = series.map((item) => ({ ...item, values: categories.map((_, index) => item.values[index] ?? 0) }))
+  const visible = plottedSeries.filter((item) => !hidden.has(item.id))
   const values = visible.flatMap((item) => item.values)
   const peak = Math.max(1, ...values)
-  const low = Math.min(...values)
+  const low = values.length ? Math.min(...values) : 0
   const max = domain?.max ?? (structured ? niceMax(peak) : peak)
-  const min = domain?.min ?? (structured ? 0 : low - Math.max(peak - low, peak * 0.08) * 0.35)
-  const ticks = Array.from({ length: tickCount }, (_, index) => (
-    max - ((max - min) / Math.max(1, tickCount - 1)) * index
+  const structuredMin = low < 0 ? -niceMax(-low) : 0
+  const min = domain?.min ?? (structured ? structuredMin : low - Math.max(peak - low, peak * 0.08) * 0.35)
+  const tickIntervals = Number.isFinite(tickCount) ? Math.max(1, Math.floor(tickCount) - 1) : 4
+  const ticks = Array.from({ length: tickIntervals + 1 }, (_, index) => (
+    max - ((max - min) / tickIntervals) * index
   ))
   const count = categories.length
 
   function pointAt(amount: number, index: number) {
-    const x = count === 1 ? 50 : ((index + 0.5) / count) * 100
+    const offset = sparkline ? 0 : 0.5
+    const intervals = sparkline ? count - 1 : count
+    const x = count <= 1 ? 50 : ((index + offset) / intervals) * 100
     const span = max - min || 1
     const y = BOTTOM - ((amount - min) / span) * (BOTTOM - TOP)
     return { x, y }
@@ -83,6 +90,7 @@ export function LineChart({
   }
 
   const hits = categories.flatMap((_, index) => visible.map((item) => `${item.id}:${index}`))
+  const { plotRef, active, tabStop, show, hide, focus, blur, onKeyDown } = useChartPointer(hits)
   const calloutId = callout ? `${visible.at(-1)?.id ?? series[0]?.id}:${count - 1}` : null
 
   const showAxis = structured && !sparkline
@@ -99,16 +107,15 @@ export function LineChart({
           onToggle={toggle}
         />
       ) : null}
-      table={(
-        <ChartTable
-          caption={`${label}. ${categories[0]} to ${categories[count - 1]}.`}
-          headers={['Period', ...series.map((item) => item.label)]}
-          rows={categories.map((category, index) => [
-            category,
-            ...series.map((item) => formatValue(item.values[index] ?? 0)),
-          ])}
-        />
-      )}
+      menu={menu}
+      table={{
+        caption: `${label}. ${categories[0]} to ${categories[count - 1]}.`,
+        headers: ['Period', ...series.map((item) => item.label)],
+        rows: categories.map((category, index) => [
+          category,
+          ...series.map((item) => formatValue(item.values[index] ?? 0)),
+        ]),
+      }}
       toolbar={toolbar}
       value={value}
       change={change}
@@ -131,7 +138,6 @@ export function LineChart({
                   <line
                     className={baseline ? 'lars-chart__baseline' : 'lars-chart__rule'}
                     key={tick}
-                    strokeDasharray={baseline ? undefined : '4 4'}
                     x1="0"
                     x2="100"
                     y1={y}
@@ -141,9 +147,9 @@ export function LineChart({
               })}
               {showAxis && grid === 'both' && categories.map((category, index) => {
                 const x = ((index + 0.5) / count) * 100
-                return <line className="lars-chart__rule" key={category} x1={x} x2={x} y1={TOP} y2={BOTTOM} />
+                return <line className="lars-chart__rule" key={`${category}-${index}`} x1={x} x2={x} y1={TOP} y2={BOTTOM} />
               })}
-              {series.map((item) => {
+              {plottedSeries.map((item) => {
                 const shown = !hidden.has(item.id)
                 return (
                   <g data-active={active?.startsWith(`${item.id}:`) ? 'true' : undefined} data-muted={shown ? undefined : 'true'} key={item.id}>
@@ -162,13 +168,17 @@ export function LineChart({
               const amount = item.values[index] ?? 0
               const { x, y } = pointAt(amount, index)
               const pinned = id === calloutId
+              const pointSpacing = count <= 1 ? 100 : 100 / (sparkline ? count - 1 : count)
+              const nearestSeries = Math.min(PLOT, ...visible
+                .filter((other) => other.id !== item.id)
+                .map((other) => Math.abs(pointAt(other.values[index], index).y - y)))
               return (
-                <Tooltip
-                  anchor
-                  delay={0}
+                <ChartTooltip
                   description={pinned && callout ? callout.title : `${category} · ${item.label}`}
                   key={id}
                   label={pinned && callout ? callout.value : formatValue(amount)}
+                  pinned={pinned && (active === null || active === id)}
+                  side={pinned ? 'top' : chartTooltipSide(x / 100, y / PLOT)}
                 >
                   <button
                     aria-label={pinned && callout
@@ -177,16 +187,22 @@ export function LineChart({
                     className="lars-chart__point"
                     data-color={item.color}
                     data-hit={id}
-                    onBlur={hide}
-                    onFocus={() => show(id)}
+                    data-pinned={pinned && (active === null || active === id) || undefined}
+                    onBlur={() => blur(id)}
+                    onFocus={() => focus(id)}
                     onKeyDown={onKeyDown}
                     onMouseEnter={() => show(id)}
-                    onMouseLeave={hide}
-                    style={{ left: `${x}%`, top: `${(y / PLOT) * 100}%` }}
-                    tabIndex={id === (active ?? hits[0]) ? 0 : -1}
+                    onMouseLeave={() => hide(id)}
+                    style={{
+                      left: `${x}%`,
+                      top: `${(y / PLOT) * 100}%`,
+                      width: `min(44px, ${pointSpacing}%)`,
+                      height: `min(44px, max(8px, ${(nearestSeries / PLOT) * 100}%))`,
+                    }}
+                    tabIndex={id === tabStop ? 0 : -1}
                     type="button"
                   />
-                </Tooltip>
+                </ChartTooltip>
               )
             }))}
           </div>
