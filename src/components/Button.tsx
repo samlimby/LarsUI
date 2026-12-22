@@ -3,7 +3,7 @@ import { Atom, Blocks, Classic, Clock, Flip, Gather, Loading, Morph, Ring, Slide
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactElement } from 'react'
 import './Button.css'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'danger'
+export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'danger' | 'inline'
 export type ButtonShape = 'full' | 'neat'
 export type ButtonSize = 'medium' | 'large'
 export type ButtonSpinner = 'atom' | 'blocks' | 'classic' | 'clock' | 'flip' | 'gather' | 'loading' | 'morph' | 'ring' | 'slide' | 'swirl' | 'trace'
@@ -44,7 +44,7 @@ export type ButtonProps = Omit<ComponentProps<typeof BaseButton>, 'className'> &
   /** Visible and announced loading label. */
   loadingText?: string
   shape?: ButtonShape
-  /** Medium is 32px tall; Large is 44px tall with 20px icons and 12px vertical padding. */
+  /** Medium is 32px tall; Large is 44px tall with 20px icons and 12px vertical padding. Inline buttons fit their content with no padding. */
   size?: ButtonSize
   /** A loading-dev effect name or a custom indicator. */
   spinner?: ButtonSpinner | ReactElement

@@ -40,7 +40,7 @@ import './App.css'
 
 const SIZE_STOPS = [200, 220, 240, 260, 280, 300, 320, 340, 360, 380, 400, 420, 440] as const
 const DEMO_SIZE_RANGE = { min: 200, max: 440 } as const
-const BUTTON_VARIANTS = ['primary', 'secondary', 'tertiary', 'danger'] as const
+const BUTTON_VARIANTS = ['primary', 'secondary', 'tertiary', 'danger', 'inline'] as const
 const CHIP_VARIANTS = ['neutral', 'default', 'warning', 'positive', 'error'] as const
 const CHIP_VARIANT_OPTIONS: ReadonlyArray<{ label: string; value: ChipVariant }> = [
   { label: 'Neutral', value: 'neutral' },
@@ -1968,6 +1968,7 @@ function ButtonConfigurator() {
   const [shape, setShape] = useState<ButtonShape>('full')
   const [size, setSize] = useState<ButtonSize>('medium')
   const [highContrast, setHighContrast] = useState(false)
+  const [disabled, setDisabled] = useState(false)
   const [loadingMode, setLoadingMode] = useState<ButtonLoadingMode>('idle')
   const [previewLoading, setPreviewLoading] = useState(false)
   const [loadingEffects, setLoadingEffects] = useState<Record<ButtonShape, ButtonLoadingEffect>>({
@@ -1995,7 +1996,7 @@ function ButtonConfigurator() {
     ? '<ArrowIcon />'
     : `${buttonLabel}${showIcon ? '\n      <ArrowIcon />' : ''}`
   const iconCode = showIcon ? BUTTON_ARROW_ICON_CODE : ''
-  const buttonProps = `${iconOnly ? `\n      aria-label=${JSON.stringify(buttonLabel)}` : ''}\n      variant="${variant}"\n      shape="${shape}"\n      size="${size}"${highContrast ? '\n      highContrast' : ''}${iconOnly ? '\n      iconOnly' : ''}`
+  const buttonProps = `${iconOnly ? `\n      aria-label=${JSON.stringify(buttonLabel)}` : ''}\n      variant="${variant}"\n      shape="${shape}"\n      size="${size}"${highContrast ? '\n      highContrast' : ''}${iconOnly ? '\n      iconOnly' : ''}${disabled ? '\n      disabled' : ''}`
   const code = loadingMode === 'idle'
     ? `import { Button } from 'larsui'
 import 'larsui/style.css'
@@ -2041,6 +2042,7 @@ export function Example() {
             <Button
               aria-label={iconOnly ? buttonLabel : undefined}
               className="lars-button-preview"
+              disabled={disabled}
               highContrast={highContrast}
               iconOnly={iconOnly}
               loading={previewLoading}
@@ -2074,6 +2076,7 @@ export function Example() {
                 { label: 'Secondary', value: 'secondary' },
                 { label: 'Ghost', value: 'tertiary' },
                 { label: 'Danger', value: 'danger' },
+                { label: 'Inline', value: 'inline' },
               ]}
               value={variant}
             />
@@ -2131,6 +2134,13 @@ export function Example() {
               onChange={setSize}
               options={[{ label: 'Medium', value: 'medium' }, { label: 'Large', value: 'large' }]}
               value={size}
+            />
+
+            <PropertySelect
+              label="Disabled"
+              onChange={(next) => setDisabled(next === 'on')}
+              options={[{ label: 'Off', value: 'off' }, { label: 'On', value: 'on' }]}
+              value={disabled ? 'on' : 'off'}
             />
 
             <PropertySelect
